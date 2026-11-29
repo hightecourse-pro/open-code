@@ -1,6 +1,7 @@
 "use server";
 
 import { withPrevSurnames } from "@/lib/prev-surname";
+import { closedMailApplies, closedMailForwarded } from "@/lib/jobs/closed-mail";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { recordCommunityHire, removeCommunityHireIfUnbilled } from "@/lib/admin/hires";
@@ -15,6 +16,7 @@ import {
   applicationStatusEmail,
   candidateSubmittedEmail,
   jobCandidatesEmail,
+  jobClosedNoHireEmail,
   jobRegretEmail,
   jobSubmittedEmail,
   jobPublishedEmail,
@@ -2248,6 +2250,79 @@ export async function setJobOutcome(
   revalidatePath("/admin/jobs");
   revalidatePath("/admin/crm");
   revalidatePath("/jobs");
+}
+
+/**
+ * ״סגירה ללא גיוס״ tells every applicant (the owner, 29/11: ״זה צריך להיות שקוף - צריך
+ * להיות כמו משרה שגויסה״): each woman who applied and was not already answered with
+ * ״בפעם הבאה״ gets the closed-without-hire mail; whoever was at the employer gets the extra
+ * line. One stamp per application keeps it idempotent - a second call (״להשלים שליחה״)
+ * reaches only who is still missing; a blocked or failed send leaves her unstamped.
+ */
+export async function sendJobClosedEmails(
+  jobId: string
+): Promise<{ ok: boolean; sent: number; skipped: number; failed: number; error?: string }> {
+  await requireRole("admin");
+  const admin = createAdminClient();
+  const { data: job } = await admin.from("jobs").select("id, title, source").eq("id", jobId).maybeSingle();
+  if (!job || job.source !== "ours") return { ok: false, sent: 0, skipped: 0, failed: 0, error: "המשרה לא נמצאה." };
+
+  const { data: apps } = await admin
+    .from("applications")
+    .select("id, applicant_id, status, sent_to_client_at, closed_email_sent_at")
+    .eq("job_id", jobId);
+  const targets: { appId: string; applicantId: string; forwarded: boolean }[] = [];
+  let skipped = 0;
+  for (const a of apps ?? []) {
+    if (!closedMailApplies(a.status)) continue;
+    if (a.closed_email_sent_at) {
+      skipped++;
+      continue;
+    }
+    targets.push({ appId: a.id, applicantId: a.applicant_id, forwarded: closedMailForwarded(a.status, a.sent_to_client_at) });
+  }
+  if (targets.length === 0) return { ok: true, sent: 0, skipped, failed: 0 };
+
+  const ids = [...new Set(targets.map((t) => t.applicantId))];
+  const { data: profiles } = await admin.from("profiles").select("id, first_name, full_name").in("id", ids);
+  const profileOf = new Map((profiles ?? []).map((p) => [p.id, p]));
+
+  let sent = 0;
+  let failed = 0;
+  for (const t of targets) {
+    const { data: authUser } = await admin.auth.admin.getUserById(t.applicantId);
+    const email = authUser?.user?.email;
+    if (!email) {
+      failed++;
+      continue;
+    }
+    const p = profileOf.get(t.applicantId);
+    const name = p?.first_name || p?.full_name?.split(" ")[0] || undefined;
+    const built = jobClosedNoHireEmail(name, job.title, t.forwarded);
+    const r = await sendResendEmail({ to: email, subject: built.subject, html: built.html });
+    if (r.ok) {
+      await admin.from("applications").update({ closed_email_sent_at: new Date().toISOString() }).eq("id", t.appId);
+      sent++;
+    } else {
+      failed++;
+      console.error("[closed-no-hire email] send failed:", r.error);
+    }
+  }
+  revalidatePath(`/admin/jobs/${jobId}`);
+  return { ok: true, sent, skipped, failed };
+}
+
+/** The ״סגירה ללא גיוס״ button: close the job, then tell the applicants (best effort - the close itself never fails on mail). */
+export async function closeJobWithoutHire(
+  jobId: string
+): Promise<{ ok: boolean; sent: number; skipped: number; failed: number; error?: string }> {
+  await setJobOutcome(jobId, "closed_no_hire");
+  try {
+    return await sendJobClosedEmails(jobId);
+  } catch (e) {
+    console.error("[closed-no-hire emails] failed:", e);
+    return { ok: false, sent: 0, skipped: 0, failed: 0, error: "המשרה נסגרה, אבל שליחת המיילים נכשלה - ״להשלים שליחה״ בדף המשרה." };
+  }
 }
 
 export async function updateApplicationPipeline(

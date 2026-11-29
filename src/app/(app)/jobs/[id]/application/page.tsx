@@ -52,7 +52,7 @@ export default async function MyApplicationPage({ params }: { params: Promise<{ 
     admin.from("job_questions").select("id, question, sort_order").eq("job_id", app.job_id).order("sort_order", { ascending: true }),
     app.cv_document_id ? supabase.from("cv_documents").select("id, label, file_name, file_path").eq("id", app.cv_document_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const closedLabel = !job || job.status === "open" ? null : job.pipeline_status === "hired" ? "המשרה אוישה" : "המשרה נסגרה";
+  const closedLabel = !job || job.status === "open" ? null : job.pipeline_status === "hired" ? "המשרה אוישה" : "המשרה נסגרה ללא גיוס";
   const editable = app.status === "submitted" && !app.sent_to_client_at && job?.status === "open" && !["candidates_sent", "interviews"].includes(job?.pipeline_status ?? "");
 
   const raw = (app.answers && typeof app.answers === "object" && !Array.isArray(app.answers) ? (app.answers as Record<string, unknown>) : {}) as Record<string, unknown>;

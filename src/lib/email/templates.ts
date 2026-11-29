@@ -342,6 +342,32 @@ export function jobSubmittedEmail(jobTitle: string, seminarFunded = false): Buil
   };
 }
 
+/**
+ * The job closed WITHOUT a hire (the owner, 29/11: ״זה צריך להיות שקוף - צריך להיות כמו
+ * משרה שגויסה״) - every woman who applied hears it from us: the honest reason, that it says
+ * nothing about her, and where her application still lives. Whoever was already at the
+ * employer gets the line that the decision was his.
+ */
+export function jobClosedNoHireEmail(name: string | undefined, jobTitle: string, forwarded: boolean): BuiltEmail {
+  const title = escapeHtml(jobTitle);
+  return {
+    subject: `המשרה נסגרה ללא גיוס · ${jobTitle}`,
+    html: renderEmail({
+      heading: "עדכון על המשרה שהגשת אליה",
+      lines: [
+        ...(name ? [`היי ${escapeHtml(name)},`] : []),
+        `רצינו לעדכן אותך בשקיפות: המשרה <b>${title}</b> נסגרה אצל המעסיק בלי שגויסה אליה אף מועמדת.`,
+        forwarded
+          ? "המועמדות שלך הייתה אצל המעסיק, וההחלטה לא לאייש את המשרה כרגע היא שלו - היא לא אומרת כלום עלייך או על ההגשה שלך."
+          : "זו החלטה של המעסיק לא לאייש את המשרה כרגע - היא לא אומרת כלום עלייך או על ההגשה שלך.",
+        "ההגשה שלך שמורה ב״ההגשות שלי״ תחת ״הסתיימו״, ואפשר לפתוח אותה ולהשתמש בה כבסיס להגשה הבאה. אנחנו ממשיכות לחפש בשבילך 💜",
+      ],
+      ctaText: "לכל המשרות",
+      ctaUrl: `${SITE}/jobs`,
+    }),
+  };
+}
+
 export function clientInterviewEmail(
   companyName: string,
   candidateName: string,
