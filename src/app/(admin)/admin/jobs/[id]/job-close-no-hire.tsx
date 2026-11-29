@@ -26,7 +26,7 @@ export function JobCloseNoHire({ jobId, mode, pending, total }: { jobId: string;
   };
 
   if (mode === "close") {
-    const who = pending === 0 ? "אין מועמדות שיקבלו מייל." : `המייל ״המשרה נסגרה ללא גיוס״ יישלח ל-${pending} מועמדות (מי שכבר קיבלה ״בפעם הבאה״ - לא).`;
+    const who = pending === 0 ? "אין מועמדות שיקבלו מייל." : `המייל ״המשרה נסגרה״ יישלח ל-${pending} מועמדות (מי שכבר קיבלה ״בפעם הבאה״ - לא).`;
     return (
       <span className="inline-flex items-center gap-2 flex-wrap">
         <button
@@ -53,7 +53,7 @@ export function JobCloseNoHire({ jobId, mode, pending, total }: { jobId: string;
   return (
     <span className="inline-flex items-center gap-2 flex-wrap">
       <span data-testid="job-closed-mail-summary" className="text-[12px] text-ink-600">
-        ✉️ מייל ״המשרה נסגרה ללא גיוס״ נשלח ל-{total - pending} מתוך {total} מועמדות
+        ✉️ מייל ״המשרה נסגרה״ נשלח ל-{total - pending} מתוך {total} מועמדות
       </span>
       {pending > 0 && (
         <button

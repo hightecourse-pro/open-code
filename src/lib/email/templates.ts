@@ -343,23 +343,22 @@ export function jobSubmittedEmail(jobTitle: string, seminarFunded = false): Buil
 }
 
 /**
- * The job closed WITHOUT a hire (the owner, 29/11: ״זה צריך להיות שקוף - צריך להיות כמו
- * משרה שגויסה״) - every woman who applied hears it from us: the honest reason, that it says
- * nothing about her, and where her application still lives. Whoever was already at the
- * employer gets the line that the decision was his.
+ * The job closed without a hire (the owner, 29/11: ״זה צריך להיות שקוף - צריך להיות כמו
+ * משרה שגויסה״) - every woman who applied hears it from us. The members never read ״ללא
+ * גיוס״ (the owner: ״גם כששולחים מייל למי שהוגשה לא צריך לכתוב שהיא נסגרה ללא גיוס״) -
+ * one wording for all of them: the job closed, it says nothing about her, where her
+ * application still lives.
  */
-export function jobClosedNoHireEmail(name: string | undefined, jobTitle: string, forwarded: boolean): BuiltEmail {
+export function jobClosedNoHireEmail(name: string | undefined, jobTitle: string): BuiltEmail {
   const title = escapeHtml(jobTitle);
   return {
-    subject: `המשרה נסגרה ללא גיוס · ${jobTitle}`,
+    subject: `המשרה נסגרה · ${jobTitle}`,
     html: renderEmail({
       heading: "עדכון על המשרה שהגשת אליה",
       lines: [
         ...(name ? [`היי ${escapeHtml(name)},`] : []),
-        `רצינו לעדכן אותך בשקיפות: המשרה <b>${title}</b> נסגרה אצל המעסיק בלי שגויסה אליה אף מועמדת.`,
-        forwarded
-          ? "המועמדות שלך הייתה אצל המעסיק, וההחלטה לא לאייש את המשרה כרגע היא שלו - היא לא אומרת כלום עלייך או על ההגשה שלך."
-          : "זו החלטה של המעסיק לא לאייש את המשרה כרגע - היא לא אומרת כלום עלייך או על ההגשה שלך.",
+        `רצינו לעדכן אותך בשקיפות: המשרה <b>${title}</b> נסגרה, והתהליך בה הסתיים.`,
+        "זה לא אומר כלום עלייך או על ההגשה שלך.",
         "ההגשה שלך שמורה ב״ההגשות שלי״ תחת ״הסתיימו״, ואפשר לפתוח אותה ולהשתמש בה כבסיס להגשה הבאה. אנחנו ממשיכות לחפש בשבילך 💜",
       ],
       ctaText: "לכל המשרות",

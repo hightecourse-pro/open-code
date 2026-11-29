@@ -1,7 +1,7 @@
 "use server";
 
 import { withPrevSurnames } from "@/lib/prev-surname";
-import { closedMailApplies, closedMailForwarded } from "@/lib/jobs/closed-mail";
+import { closedMailApplies } from "@/lib/jobs/closed-mail";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { recordCommunityHire, removeCommunityHireIfUnbilled } from "@/lib/admin/hires";
@@ -2255,8 +2255,8 @@ export async function setJobOutcome(
 /**
  * ״סגירה ללא גיוס״ tells every applicant (the owner, 29/11: ״זה צריך להיות שקוף - צריך
  * להיות כמו משרה שגויסה״): each woman who applied and was not already answered with
- * ״בפעם הבאה״ gets the closed-without-hire mail; whoever was at the employer gets the extra
- * line. One stamp per application keeps it idempotent - a second call (״להשלים שליחה״)
+ * ״בפעם הבאה״ gets the ״המשרה נסגרה״ mail (the same wording for all - the members never read
+ * ״ללא גיוס״). One stamp per application keeps it idempotent - a second call (״להשלים שליחה״)
  * reaches only who is still missing; a blocked or failed send leaves her unstamped.
  */
 export async function sendJobClosedEmails(
@@ -2269,9 +2269,9 @@ export async function sendJobClosedEmails(
 
   const { data: apps } = await admin
     .from("applications")
-    .select("id, applicant_id, status, sent_to_client_at, closed_email_sent_at")
+    .select("id, applicant_id, status, closed_email_sent_at")
     .eq("job_id", jobId);
-  const targets: { appId: string; applicantId: string; forwarded: boolean }[] = [];
+  const targets: { appId: string; applicantId: string }[] = [];
   let skipped = 0;
   for (const a of apps ?? []) {
     if (!closedMailApplies(a.status)) continue;
@@ -2279,7 +2279,7 @@ export async function sendJobClosedEmails(
       skipped++;
       continue;
     }
-    targets.push({ appId: a.id, applicantId: a.applicant_id, forwarded: closedMailForwarded(a.status, a.sent_to_client_at) });
+    targets.push({ appId: a.id, applicantId: a.applicant_id });
   }
   if (targets.length === 0) return { ok: true, sent: 0, skipped, failed: 0 };
 
@@ -2298,7 +2298,7 @@ export async function sendJobClosedEmails(
     }
     const p = profileOf.get(t.applicantId);
     const name = p?.first_name || p?.full_name?.split(" ")[0] || undefined;
-    const built = jobClosedNoHireEmail(name, job.title, t.forwarded);
+    const built = jobClosedNoHireEmail(name, job.title);
     const r = await sendResendEmail({ to: email, subject: built.subject, html: built.html });
     if (r.ok) {
       await admin.from("applications").update({ closed_email_sent_at: new Date().toISOString() }).eq("id", t.appId);

@@ -172,7 +172,7 @@ export default async function JobsPage({
       // Honest closure wording: filled and closed-without-hire are different
       // endings, and "אוישה" on a job nobody got would be a small lie.
       const closedLabelOf = (j: { status: string; pipeline_status: string }) =>
-        j.status === "open" ? null : j.pipeline_status === "hired" ? "המשרה אוישה" : "המשרה נסגרה ללא גיוס";
+        j.status === "open" ? null : j.pipeline_status === "hired" ? "המשרה אוישה" : "המשרה נסגרה";
       // Still open but past submissions (sent to client / interviews) - a
       // chip, NOT an ending (the owner, 31/8: it filed under "הסתיימו").
       const stageLabelOf = (j: { status: string; pipeline_status: string }) =>
