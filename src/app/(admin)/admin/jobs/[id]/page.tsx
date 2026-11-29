@@ -27,6 +27,8 @@ import { ConfirmActionButton } from "@/components/patterns/confirm-action-button
 import type { PortalClientOption } from "@/components/patterns/admin-job-row";
 import { CandidatePicker } from "./candidate-picker";
 import { JobHiredClose, type HireCandidate } from "./job-hired-close";
+import { JobCloseNoHire } from "./job-close-no-hire";
+import { closedMailApplies } from "@/lib/jobs/closed-mail";
 import { JobFlowStrip } from "./job-flow-strip";
 import { JobSubmitButton } from "./job-submit-button";
 import { JobCandidatesMail, type MailCandidate } from "./job-candidates-mail";
@@ -118,7 +120,7 @@ export default async function AdminJobPage({
   ] = await Promise.all([
       admin
         .from("applications")
-        .select("id, applicant_id, submitted_at, status, admin_mark, admin_mark_reason, answers, cv_document_id, sent_to_client_at, outcome_email_sent_at, edited_at, previous_versions")
+        .select("id, applicant_id, submitted_at, status, admin_mark, admin_mark_reason, answers, cv_document_id, sent_to_client_at, outcome_email_sent_at, closed_email_sent_at, edited_at, previous_versions")
         .eq("job_id", id)
         .order("submitted_at", { ascending: false }),
       admin
@@ -690,6 +692,14 @@ export default async function AdminJobPage({
               <Badge variant={job.pipeline_status === "hired" ? "grad" : "pink"}>
                 {job.pipeline_status === "hired" ? "המשרה גויסה 🎉" : "נסגרה ללא גיוס"}
               </Badge>
+              {job.pipeline_status === "closed_no_hire" && (
+                <JobCloseNoHire
+                  jobId={job.id}
+                  mode="complete"
+                  pending={(applications ?? []).filter((a) => closedMailApplies(a.status) && !a.closed_email_sent_at).length}
+                  total={(applications ?? []).filter((a) => closedMailApplies(a.status)).length}
+                />
+              )}
               <ConfirmActionButton
                 action={setJobOutcome.bind(null, job.id, "reopen")}
                 message="להחזיר את המשרה לפעילה? היא תחזור להיות גלויה לקהל שלה."
@@ -749,13 +759,12 @@ export default async function AdminJobPage({
                   )
                   .sort((x, y) => Number(y.alreadyHired) - Number(x.alreadyHired))}
               />
-              <ConfirmActionButton
-                action={setJobOutcome.bind(null, job.id, "closed_no_hire")}
-                message="לסגור את המשרה ללא גיוס? היא תרד מהלוח."
-                className="inline-flex items-center rounded-full border border-ink-300 text-ink-700 text-[12.5px] font-semibold px-3.5 py-1.5 hover:border-danger hover:text-danger transition-colors"
-              >
-                סגירה ללא גיוס
-              </ConfirmActionButton>
+              <JobCloseNoHire
+                jobId={job.id}
+                mode="close"
+                pending={(applications ?? []).filter((a) => closedMailApplies(a.status) && !a.closed_email_sent_at).length}
+                total={(applications ?? []).filter((a) => closedMailApplies(a.status)).length}
+              />
             </>
           )}
         </div>
