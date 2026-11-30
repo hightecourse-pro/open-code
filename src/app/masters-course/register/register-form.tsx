@@ -25,6 +25,7 @@ export function RegisterForm() {
   const [phone, setPhone] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
   const [greetName, setGreetName] = useState<string | null>(null);
+  const [cancelNote, setCancelNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -37,6 +38,7 @@ export function RegisterForm() {
       const r = await checkCourseEmail(email);
       if (!r.ok) return setError(r.error);
       setGreetName(r.firstName);
+      setCancelNote(r.cancelPending);
       setStep(r.subscriber ? "subscriber" : "not_subscriber");
     });
   }
@@ -190,6 +192,11 @@ export function RegisterForm() {
             המלגה למנויות - <b>4,500 ₪</b> - שלך. חשוב שיהיה ברור: המלגה מותנית בכך שהמנוי שלך בקוד פתוח נשאר פעיל{" "}
             <b>לאורך כל שנת הקורס</b>. מנוי שמסתיים באמצע השנה - המלגה מסתיימת איתו.
           </p>
+          {cancelNote && (
+            <p className="text-[15px] leading-relaxed mt-2 font-bold" data-testid="course-cancel-note">
+              שימי לב: המנוי שלך מסומן לביטול ב-{cancelNote}. התשלום על הקורס מבטל את הביטול, והמנוי ממשיך לשנה מיום התשלום.
+            </p>
+          )}
         </div>
         <PriceCard subscriber />
         {errorBox}

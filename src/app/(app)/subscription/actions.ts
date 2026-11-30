@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { currentSubscription } from "@/lib/payments/subscription";
+import { courseLockUntil } from "@/lib/payments/course-lock";
+import { courseLockText } from "@/lib/payments/course-lock-text";
 import { raiseAlert } from "@/lib/alerts";
 import { sendResendEmail } from "@/lib/email/resend";
 import { subscriptionCanceledEmail } from "@/lib/email/templates";
@@ -39,6 +41,10 @@ export async function cancelRenewal(): Promise<{ error?: string }> {
   const sub = await currentSubscription(user.id);
   if (!sub || sub.status !== "active") return { error: "לא מצאנו מנוי פעיל לביטול." };
   if (sub.canceled_at) return {};
+
+  // A paid annual course commits her to a year of membership from the payment day (the owner, 30/11).
+  const lock = await courseLockUntil(user.id);
+  if (lock) return { error: courseLockText(lock) };
 
   const { error } = await admin
     .from("subscriptions")

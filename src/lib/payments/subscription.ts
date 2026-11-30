@@ -3,6 +3,8 @@ import { raiseAlert } from "@/lib/alerts";
 import { queueRevokeAll } from "@/lib/drive-shares";
 import { buildPlans } from "./plans";
 import { getPricingAdmin } from "./pricing";
+import { nedarimKevaAction } from "./nedarim";
+import { formatDateHe } from "./course-lock-text";
 import type { SubscriptionPlan } from "@/types/database";
 
 export interface ActivateInput {
@@ -33,6 +35,71 @@ export async function activateSubscription(input: ActivateInput) {
   const pricing = await getPricingAdmin();
   const plan = buildPlans(pricing)[input.plan];
   const admin = createAdminClient();
+
+  // A charge for a member who ASKED to cancel is the standing order's mistake, never a
+  // renewal (the owner, 30/11: ״זה מעצבן אנשים״ - שפרה איזנשטיין cancelled 25/11, Nedarim
+  // charged 29/11, and the old path opened her a month and erased the cancel; 12 members
+  // sat like that). Her cancel and her end date stay, the money is recorded for the
+  // refund, the keva is frozen again (when the API key exists) and the owner gets the
+  // refund alert. ״Asked״ = a live row marked canceled_at, or a row the nightly expiry
+  // closed after her own cancel (the cancel alert is the record of her intent).
+  if (!input.setupOnly) {
+    const { data: pending } = await admin
+      .from("subscriptions")
+      .select("id, status, canceled_at, current_period_end, started_at")
+      .eq("profile_id", input.profileId)
+      .not("canceled_at", "is", null)
+      .order("current_period_end", { ascending: false, nullsFirst: false })
+      .limit(1)
+      .maybeSingle();
+    let askedToCancel = !!pending && pending.status === "active";
+    if (pending && !askedToCancel && pending.status === "canceled" && pending.current_period_end && new Date(pending.current_period_end).getTime() > Date.now() - 45 * 86_400_000) {
+      const { data: intent } = await admin
+        .from("admin_alerts")
+        .select("id")
+        .eq("kind", "subscription_cancel_requested")
+        .eq("context->>profileId", input.profileId)
+        .gte("last_seen_at", pending.started_at)
+        .limit(1)
+        .maybeSingle();
+      askedToCancel = !!intent;
+    }
+    if (pending && askedToCancel) {
+      const amount = input.amountAgorot ?? plan.amountAgorot;
+      await admin.from("payments").insert({
+        subscription_id: pending.id,
+        profile_id: input.profileId,
+        provider_payment_id: input.providerPaymentId ?? null,
+        amount_agorot: amount,
+        currency: "ILS",
+        status: "succeeded",
+        paid_at: new Date().toISOString(),
+        raw: (input.raw ?? null) as never,
+      });
+      const kevaId = ((input.raw as Record<string, unknown> | null)?.KevaId as string | undefined) ?? null;
+      let kevaLine = "לא הגיע מזהה הוראת קבע עם החיוב - לבטל ידנית בנדרים.";
+      let kevaOk = false;
+      if (kevaId) {
+        const r = await nedarimKevaAction("DisableKeva", String(kevaId));
+        kevaOk = r.ok;
+        kevaLine = r.ok
+          ? `הוראת הקבע ${kevaId} הוקפאה עכשיו בנדרים ✓`
+          : `הקפאת הוראת הקבע ${kevaId} נכשלה (${r.detail.slice(0, 160)}) - לבטל ידנית בנדרים!`;
+      }
+      const { data: who } = await admin.from("profiles").select("full_name").eq("id", input.profileId).maybeSingle();
+      const nis = new Intl.NumberFormat("he-IL").format(amount / 100);
+      const endText = pending.current_period_end ? formatDateHe(pending.current_period_end) : "-";
+      await raiseAlert({
+        kind: "charged_after_cancel",
+        severity: "critical",
+        title: `${who?.full_name ?? "חברה"} חויבה אחרי שביטלה - להחזיר ${nis} ₪${kevaOk ? "" : " ולבטל את הוראת הקבע בנדרים"}`,
+        body: `ביטלה את החידוש ב-${formatDateHe(pending.canceled_at as string)} והמנוי שלה ${pending.status === "active" ? "פעיל עד" : "הסתיים ב-"} ${endText}. נדרים חייבו ${nis} ₪ (אסמכתא ${input.providerPaymentId ?? "-"}). המנוי נשאר כפי שהיה - החיוב לא פתח תקופה ולא מחק את הביטול. ${kevaLine}`,
+        context: { profileId: input.profileId, subscriptionId: pending.id, transactionId: input.providerPaymentId ?? null, kevaId, amountAgorot: amount },
+        dedupeKey: `after-cancel:${input.providerPaymentId ?? `${input.profileId}:${Date.now()}`}`,
+      });
+      return { subscriptionId: pending.id, chargedAfterCancel: true };
+    }
+  }
 
   // One activation at a time per member, in ONE database transaction (the
   // locked RPC): Nedarim sends two callbacks for one keva setup a few ms
@@ -167,7 +234,7 @@ export async function activateSubscription(input: ActivateInput) {
   // the access itself is created when she opens it (ensureAccess). That also
   // keeps this webhook free of Google round-trips - a timed-out webhook gets
   // retried by the provider, which would duplicate the payment.
-  return { subscriptionId };
+  return { subscriptionId, chargedAfterCancel: false };
 }
 
 /**

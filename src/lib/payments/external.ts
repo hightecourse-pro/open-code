@@ -283,7 +283,7 @@ export async function handleExternalPayment(
   if (email && !needsReview) {
     const profileId = await userIdByEmail(email);
     if (profileId) {
-      await activateSubscription({
+      const act = await activateSubscription({
         profileId,
         plan: tx.plan ?? kind.plan,
         providerPaymentId: tx.transactionId,
@@ -291,7 +291,7 @@ export async function handleExternalPayment(
         raw: params,
         setupOnly: isKevaSetupCallback(params),
       });
-      await raiseAlert({
+      if (!act.chargedAfterCancel) await raiseAlert({
         kind: "external_payment_matched",
         severity: "info",
         title: `תשלום חיצוני זוהה לפי המייל והפעיל את ${name ?? email}`,

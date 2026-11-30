@@ -2,6 +2,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { raiseAlert } from "@/lib/alerts";
+import { pendingCancelDate } from "@/lib/payments/course-lock";
 import { sendEmail } from "@/lib/email/send";
 import { courseRegistrationEmail } from "@/lib/email/templates";
 import {
@@ -16,7 +17,7 @@ import {
 } from "@/lib/course-registration";
 
 export type CourseEmailCheck =
-  | { ok: true; subscriber: boolean; firstName: string | null; known: boolean }
+  | { ok: true; subscriber: boolean; firstName: string | null; known: boolean; cancelPending: string | null }
   | { ok: false; error: string };
 
 /**
@@ -27,7 +28,9 @@ export async function checkCourseEmail(emailRaw: string): Promise<CourseEmailChe
   const email = normalizeEmail(emailRaw ?? "");
   if (!email) return { ok: false, error: "הכתובת לא נראית תקינה - בדקי אותה שוב." };
   const m = await lookupMembership(email);
-  return { ok: true, subscriber: m.isSubscriber, firstName: m.isSubscriber ? m.firstName : null, known: !!m.profileId };
+  // Her membership is marked to end: the form says the course withdraws that (the owner, 30/11).
+  const cancelPending = m.isSubscriber && m.profileId ? await pendingCancelDate(m.profileId) : null;
+  return { ok: true, subscriber: m.isSubscriber, firstName: m.isSubscriber ? m.firstName : null, known: !!m.profileId, cancelPending };
 }
 
 export interface RegisterCourseInput {

@@ -424,7 +424,7 @@ async function handleCallback(req: Request) {
 
   try {
     const setupOnly = isKevaSetupCallback(params);
-    await activateSubscription({
+    const act = await activateSubscription({
       profileId: cb.profileId,
       plan: cb.plan,
       providerPaymentId: cb.transactionId,
@@ -432,7 +432,7 @@ async function handleCallback(req: Request) {
       raw: params,
       setupOnly,
     });
-    record.outcome = setupOnly ? "activated_setup_grace" : "activated";
+    record.outcome = act.chargedAfterCancel ? "charged_after_cancel" : setupOnly ? "activated_setup_grace" : "activated";
     console.log("[webhook/payments] activated member", cb.profileId);
   } catch (e) {
     record.outcome = `activate_error: ${String(e)}`;

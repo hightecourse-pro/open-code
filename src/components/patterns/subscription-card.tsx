@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CalendarClock, CreditCard, HeartCrack, RotateCcw } from "lucide-react";
 import { Alert, Button } from "@/components/ui";
 import { cancelRenewal, resumeRenewal } from "@/app/(app)/subscription/actions";
+import { courseLockText } from "@/lib/payments/course-lock-text";
 
 const DATE_HE = new Intl.DateTimeFormat("he-IL", {
   day: "numeric",
@@ -30,6 +31,7 @@ export function SubscriptionCard({
   limitedKeva = false,
   priceShekels,
   awaitingFirstCharge = false,
+  lockedUntil = null,
 }: {
   status: string;
   periodEnd: string | null;
@@ -44,6 +46,8 @@ export function SubscriptionCard({
   priceShekels: number;
   /** The standing order was just set up and Nedarim's first charge has not arrived yet - no renewal date to show. */
   awaitingFirstCharge?: boolean;
+  /** ISO - a paid annual course keeps her from cancelling until then (the owner, 30/11). */
+  lockedUntil?: string | null;
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -103,7 +107,11 @@ export function SubscriptionCard({
               )}
             </span>
           </p>
-          {!confirming ? (
+          {lockedUntil ? (
+            <p data-testid="course-lock" className="text-[12.5px] text-ink-600">
+              {courseLockText(new Date(lockedUntil))}
+            </p>
+          ) : !confirming ? (
             <button
               type="button"
               onClick={() => setConfirming(true)}
