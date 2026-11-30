@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { raiseAlert } from "@/lib/alerts";
+import { resumeAfterCoursePurchase } from "@/lib/payments/course-lock";
 import { sendEmail } from "@/lib/email/send";
 import { sendResendEmail } from "@/lib/email/resend";
 import {
@@ -60,10 +61,11 @@ export interface RegForPayment {
   reg_code: string | null;
   status: string;
   is_subscriber: boolean;
+  profile_id: string | null;
   payment_amount_agorot: number | null;
 }
 
-export const REG_PAYMENT_COLS = "id, email, full_name, first_name, phone, reg_code, status, is_subscriber, payment_amount_agorot";
+export const REG_PAYMENT_COLS = "id, email, full_name, first_name, phone, reg_code, status, is_subscriber, payment_amount_agorot, profile_id";
 
 const MATCHED_BY_HE: Record<MatchedBy, string> = { reg_code: "קוד ההרשמה", email: "המייל", manual: "שיוך ידני במסך הנרשמות" };
 
@@ -144,6 +146,15 @@ export async function markRegistrationPaid(
         : { payment_amount_agorot: pay.amountAgorot, payment_installments: pay.installments, nedarim_transaction_id: pay.transactionId }),
     })
     .eq("id", reg.id);
+  // The course commits her to a year of membership (the owner, 30/11) - a cancel she
+  // had pending is withdrawn, and the admin hears about the standing order.
+  if (reg.profile_id) {
+    try {
+      await resumeAfterCoursePurchase(reg.profile_id);
+    } catch (e) {
+      console.error("[course] resume after purchase failed:", e);
+    }
+  }
 
   // A test payment (the owner, 9/10: "הבדיקות לא יישלחו לשופרא גם בפרוד") -
   // the test amount from the admin screen, or anything under 100 ₪, which no

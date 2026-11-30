@@ -1,3 +1,4 @@
+import { courseLockUntil } from "@/lib/payments/course-lock";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireCommunityAccess } from "@/lib/auth";
@@ -39,6 +40,8 @@ export default async function SubscriptionPage() {
   // duplicate keva-grace rows beside her paid month has three rows, and the
   // page used to tell her "אין לך מנוי" (חנה הופמן, 21/10).
   const [subscription, pricing] = await Promise.all([currentSubscription(profile.id), getPricing()]);
+  // The annual course locks the cancel for a year from its payment (the owner, 30/11).
+  const lockedUntil = subscription?.status === "active" ? ((await courseLockUntil(profile.id))?.toISOString() ?? null) : null;
 
   // Renewal-off that came from a LIMITED KEVA (charge-limited in Nedarim) is
   // not something SHE did - the card must not say "ביטלת" (the owner, 16/9,
@@ -79,6 +82,7 @@ export default async function SubscriptionPage() {
           canceledAt={subscription.canceled_at}
           limitedKeva={limitedKeva}
           awaitingFirstCharge={awaitingFirstCharge}
+          lockedUntil={lockedUntil}
           priceShekels={Math.round(pricing.monthlyAgorot / 100)}
         />
       ) : (
