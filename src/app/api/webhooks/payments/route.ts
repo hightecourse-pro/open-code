@@ -440,7 +440,8 @@ async function handleCallback(req: Request) {
   }
 
   await logEvent(record);
-  return NextResponse.json({ ok: record.outcome === "activated" || record.outcome === "activated_setup_grace", outcome: record.outcome });
+  // ״charged_after_cancel״ is handled money too (recorded, alerted) - Nedarim gets an ok, not a retry.
+  return NextResponse.json({ ok: record.outcome === "activated" || record.outcome === "activated_setup_grace" || record.outcome === "charged_after_cancel", outcome: record.outcome });
 }
 
 // Nedarim's docs don't commit to a method, and their portal-only documentation
