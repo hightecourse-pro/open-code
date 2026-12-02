@@ -7,7 +7,7 @@
 //   node scripts/seed-external-course-2026.mjs --code 22 --title "AI מתקדם לבדיקות ואוטומציה" --category AI \
 //        --label "הקלטות 2026 (atidcollege)" --url https://... --user NAME --pass SECRET            (staging)
 //   ... --prod --i-know-this-is-production                                                          (production)
-import { readFileSync } from "fs";
+import { readFileSync, existsSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import { createCipheriv, randomBytes, scryptSync } from "crypto";
@@ -30,7 +30,10 @@ const PROD = process.argv.includes("--prod");
 let dbUrl, key, secret;
 if (PROD) {
   if (!process.argv.includes("--i-know-this-is-production")) { console.error("[guard] --prod needs --i-know-this-is-production"); process.exit(1); }
-  const dep = parseEnv(join(HERE, "..", ".env.deploy.local"));
+  // the deploy credentials live in the main checkout (a worktree has no copy)
+  const depFile = [join(HERE, "..", ".env.deploy.local"), join(HERE, "..", "..", "open-code", ".env.deploy.local")].find((f) => existsSync(f));
+  if (!depFile) { console.error("[guard] .env.deploy.local not found"); process.exit(1); }
+  const dep = parseEnv(depFile);
   const ref = dep.PROD_PROJECT_REF;
   const keys = await (await fetch(`https://api.supabase.com/v1/projects/${ref}/api-keys?reveal=true`, { headers: { Authorization: `Bearer ${dep.SUPABASE_ACCESS_TOKEN}` } })).json();
   key = (Array.isArray(keys) ? keys : []).find((k) => k.name === "service_role")?.api_key;
