@@ -16,7 +16,8 @@ export function travelProvider(): TravelProvider {
 const UA = "opencode-admin-calendar/1.0";
 const DAY = 24 * 3600 * 1000;
 
-type Geo = { lat: number; lng: number; label: string };
+/** `approx` - only the street was found (the free map has no such house number), so the drive is a guess. */
+type Geo = { lat: number; lng: number; label: string; approx?: boolean };
 type GeoMiss = { miss: true };
 type Route = { seconds: number; meters: number | null; traffic: boolean };
 
@@ -67,21 +68,49 @@ async function geocode(address: string): Promise<Geo | null> {
     const r = j.results?.[0];
     if (r) geo = { lat: r.geometry.location.lat, lng: r.geometry.location.lng, label: r.formatted_address };
   } else {
-    await politeDelay();
-    const u = new URL("https://nominatim.openstreetmap.org/search");
-    u.searchParams.set("q", address.trim());
-    u.searchParams.set("format", "jsonv2");
-    u.searchParams.set("limit", "1");
-    u.searchParams.set("countrycodes", "il");
-    u.searchParams.set("accept-language", "he");
-    const res = await fetch(u, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(`המפה החופשית ענתה ${res.status}`);
-    const j = (await res.json()) as { lat: string; lon: string; display_name: string }[];
-    const r = j[0];
-    if (r) geo = { lat: Number(r.lat), lng: Number(r.lon), label: r.display_name };
+    geo = await nominatim(address);
   }
   await cachePut(key, geo ?? { miss: true });
   return geo;
+}
+
+async function nominatimOnce(query: string): Promise<Geo | null> {
+  await politeDelay();
+  const u = new URL("https://nominatim.openstreetmap.org/search");
+  u.searchParams.set("q", query);
+  u.searchParams.set("format", "jsonv2");
+  u.searchParams.set("limit", "1");
+  u.searchParams.set("countrycodes", "il");
+  u.searchParams.set("accept-language", "he");
+  const res = await fetch(u, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`המפה החופשית ענתה ${res.status}`);
+  const j = (await res.json()) as { lat: string; lon: string; display_name: string }[];
+  const r = j[0];
+  return r ? { lat: Number(r.lat), lng: Number(r.lon), label: r.display_name } : null;
+}
+
+/**
+ * Nominatim does not understand a Hebrew address that opens with ״רחוב״ / ״רח'״ (״רחוב יפו 97, ירושלים״
+ * finds nothing; ״יפו 97, ירושלים״ finds the building), so: as typed, then without the street-type word,
+ * then the street alone - that last one is marked approximate.
+ */
+async function nominatim(address: string): Promise<Geo | null> {
+  const typed = address.trim().replace(/\s+/g, " ");
+  const stripped = typed.replace(/^(רחוב|רח'|רח׳|שדרות|שד'|שד׳|דרך|סמטת|סמ'|כיכר)\s+/, "");
+  const tried = new Set<string>();
+  for (const v of [typed, stripped]) {
+    if (tried.has(v)) continue;
+    tried.add(v);
+    const g = await nominatimOnce(v);
+    if (g) return g;
+  }
+  // ״יפו 97, ירושלים״ → ״יפו, ירושלים״ (house number dropped)
+  const streetOnly = stripped.replace(/\s+\d+[א-ת]?(\s*,|$)/, "$1");
+  if (streetOnly !== stripped && !tried.has(streetOnly)) {
+    const g = await nominatimOnce(streetOnly);
+    if (g) return { ...g, approx: true };
+  }
+  return null;
 }
 
 const pt = (g: Geo) => `${g.lat.toFixed(5)},${g.lng.toFixed(5)}`;
@@ -176,7 +205,16 @@ export async function legsFor(meetings: MeetingRow[], budgetMs = 6500): Promise<
         continue;
       }
       const r = await route(a, b, new Date(p.from.ends_at));
-      legs.push({ ...base, seconds: r.seconds, meters: r.meters, traffic: r.traffic, provider: travelProvider(), verdict: verdictFor(r.seconds, gap) });
+      const approx = [a.approx ? base.fromAddress : null, b.approx ? base.toAddress : null].filter(Boolean) as string[];
+      legs.push({
+        ...base,
+        seconds: r.seconds,
+        meters: r.meters,
+        traffic: r.traffic,
+        provider: travelProvider(),
+        verdict: verdictFor(r.seconds, gap),
+        ...(approx.length ? { note: `מספר הבית לא נמצא במפה - לפי הרחוב בלבד: ${approx.join(", ")}` } : {}),
+      });
     } catch (e) {
       legs.push({ ...base, error: (e instanceof Error ? e.message : String(e)).slice(0, 140) });
     }

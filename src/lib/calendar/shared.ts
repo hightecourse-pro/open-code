@@ -64,6 +64,8 @@ export interface TravelLeg {
   provider: "google" | "osm" | null;
   verdict: LegVerdict;
   error?: string;
+  /** A caveat on a computed leg, e.g. a house number the map did not know. */
+  note?: string;
 }
 
 const YMD = new Intl.DateTimeFormat("en-CA", { timeZone: ISRAEL_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -179,9 +181,10 @@ export function verdictText(leg: TravelLeg): string {
   const travel = fmtDuration(leg.seconds ?? 0);
   const gap = leg.gapSeconds < 0 ? "הפגישות חופפות" : `בין הפגישות ${fmtDuration(leg.gapSeconds)}`;
   const base = `נסיעה כ-${travel}${leg.traffic ? " (לפי העומסים בשעה הזו)" : " (בלי עומסים)"} · ${gap}`;
-  if (leg.verdict === "ok") return `${base} · מסתדר`;
-  if (leg.verdict === "tight") return `${base} · צפוף, בלי מרווח`;
-  return `${base} · לא מסתדר - חסרות ${fmtDuration((leg.seconds ?? 0) - Math.max(0, leg.gapSeconds))}`;
+  const note = leg.note ? ` · ${leg.note}` : "";
+  if (leg.verdict === "ok") return `${base} · מסתדר${note}`;
+  if (leg.verdict === "tight") return `${base} · צפוף, בלי מרווח${note}`;
+  return `${base} · לא מסתדר - חסרות ${fmtDuration((leg.seconds ?? 0) - Math.max(0, leg.gapSeconds))}${note}`;
 }
 export function verdictShort(leg: TravelLeg): string {
   if (leg.verdict === "unknown") return leg.error ? "נסיעה: לא חושבה" : "בודקת נסיעה…";
