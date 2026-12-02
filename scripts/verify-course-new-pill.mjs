@@ -38,8 +38,8 @@ const animated = await page.locator('[data-testid="course-new-pill"]').first().e
 ok(animated === "oc-new-strip", `strip animation running: ${animated}`);
 for (const t of EXPECT_TITLES) ok(await page.locator(`text=${t}`).first().isVisible().catch(() => false), `card: ${t}`);
 // open the first new card's syllabus and look for a ״חדש״ unit tag
-const firstPill = page.locator('[data-testid="course-new-pill"]').first();
-const card = firstPill.locator("xpath=ancestor::div[contains(@class,'rounded-[18px]')]").first();
+// the first new card that has a syllabus (a title-only course has none)
+const card = page.locator("div.rounded-\\[18px\\]", { has: page.locator('[data-testid="course-new-pill"]') }).filter({ hasText: "מה לומדים בקורס?" }).first();
 await card.locator("text=מה לומדים בקורס?").first().click().catch(() => {});
 await page.waitForTimeout(300);
 const unitTag = await card.locator("li >> text=חדש").count();
