@@ -490,6 +490,46 @@ export interface Database {
         Relationships: [];
       };
       /** The team's task list - manual entries and system-trigger routed ones. */
+      /** יומן (2/12): the team's meetings - the Hebrew dates and holidays are computed, never stored. */
+      admin_meetings: {
+        Row: {
+          id: string;
+          title: string;
+          starts_at: string;
+          ends_at: string;
+          all_day: boolean;
+          address: string | null;
+          with_whom: string | null;
+          notes: string | null;
+          link: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          starts_at: string;
+          ends_at: string;
+          all_day?: boolean;
+          address?: string | null;
+          with_whom?: string | null;
+          notes?: string | null;
+          link?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["admin_meetings"]["Insert"]>;
+        Relationships: [];
+      };
+      /** Map-provider answers (geocoding, driving times) behind the calendar's travel check. Service role only. */
+      calendar_travel_cache: {
+        Row: { key: string; value: Record<string, unknown>; fetched_at: string };
+        Insert: { key: string; value: Record<string, unknown>; fetched_at?: string };
+        Update: Partial<Database["public"]["Tables"]["calendar_travel_cache"]["Insert"]>;
+        Relationships: [];
+      };
       admin_tasks: {
         Row: {
           id: string;
