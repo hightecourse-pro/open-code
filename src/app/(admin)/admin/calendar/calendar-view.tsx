@@ -167,8 +167,25 @@ export function CalendarView({
   const nowMin = useNowMinute();
   const go = (v: CalView, day: string) => router.push(`/admin/calendar?view=${v}&d=${day}`);
 
+  // What she just saved or deleted, applied over the server's list: the router's refresh after a save has been
+  // seen replaying a stale tree for a while (staleTimes), and her own edit must never flip back. A newer
+  // updated_at wins; a deletion holds until the server stops sending the row.
+  const [overrides, setOverrides] = useState<Record<string, MeetingRow | null>>({});
+  const all = useMemo(() => {
+    const map = new Map(meetings.map((m) => [m.id, m] as const));
+    for (const [id, row] of Object.entries(overrides)) {
+      if (row === null) {
+        map.delete(id);
+        continue;
+      }
+      const cur = map.get(id);
+      if (!cur || Date.parse(cur.updated_at) < Date.parse(row.updated_at)) map.set(id, row);
+    }
+    return [...map.values()].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  }, [meetings, overrides]);
+
   // --- the travel check: which pairs, then ask the server (it caches; it says `more` when it ran out of time)
-  const pairs = useMemo(() => legPairs(meetings), [meetings]);
+  const pairs = useMemo(() => legPairs(all), [all]);
   const legDays = useMemo(() => [...new Set(pairs.map((p) => p.ymd))].join(","), [pairs]);
   const legSig = pairs.map((p) => `${p.from.id}@${p.from.ends_at}@${p.from.address}>${p.to.id}@${p.to.starts_at}@${p.to.address}`).join("|");
   useEffect(() => {
@@ -199,10 +216,10 @@ export function CalendarView({
       }
       return e;
     };
-    for (const m of meetings) (m.all_day ? get(ymdOf(m.starts_at)).allDay : get(ymdOf(m.starts_at)).meetings).push(m);
+    for (const m of all) (m.all_day ? get(ymdOf(m.starts_at)).allDay : get(ymdOf(m.starts_at)).meetings).push(m);
     for (const s of sessions) get(ymdOf(s.scheduled_at)).sessions.push(s);
     return map;
-  }, [meetings, sessions]);
+  }, [all, sessions]);
   const dayLegs = (ymd: string): DayLeg[] =>
     pairs.filter((p) => p.ymd === ymd).map((p) => ({ pair: p, leg: legs[legKey(p.from.id, p.to.id)] ?? pendingLeg(p) }));
 
@@ -210,7 +227,7 @@ export function CalendarView({
   const [h0, h1] = useMemo(() => {
     let a = 7;
     let b = 21;
-    for (const m of meetings) {
+    for (const m of all) {
       if (m.all_day) continue;
       a = Math.min(a, Math.floor(minutesOfDay(m.starts_at) / 60));
       const endMin = ymdOf(m.ends_at) === ymdOf(m.starts_at) ? minutesOfDay(m.ends_at) : 24 * 60;
@@ -222,11 +239,11 @@ export function CalendarView({
       b = Math.max(b, Math.ceil((start + (s.duration_minutes ?? 90)) / 60));
     }
     return [Math.max(0, a), Math.min(24, b)];
-  }, [meetings, sessions]);
+  }, [all, sessions]);
 
   const openMeeting = (m: MeetingRow) => setDialog({ id: m.id, ymd: ymdOf(m.starts_at), start: hhmm(minutesOfDay(m.starts_at)) });
   const newAt = (ymd: string, start: string) => setDialog({ ymd, start });
-  const editing = dialog?.id ? (meetings.find((m) => m.id === dialog.id) ?? null) : null;
+  const editing = dialog?.id ? (all.find((m) => m.id === dialog.id) ?? null) : null;
 
   const rangeLabel =
     view === "month"
@@ -314,7 +331,13 @@ export function CalendarView({
           dialog={dialog}
           meeting={editing}
           onClose={() => setDialog(null)}
-          onSaved={() => {
+          onSaved={(m) => {
+            setOverrides((o) => ({ ...o, [m.id]: m }));
+            setDialog(null);
+            router.refresh();
+          }}
+          onDeleted={(id) => {
+            setOverrides((o) => ({ ...o, [id]: null }));
             setDialog(null);
             router.refresh();
           }}
@@ -767,11 +790,13 @@ function MeetingDialog({
   meeting,
   onClose,
   onSaved,
+  onDeleted,
 }: {
   dialog: NonNullable<Dialog>;
   meeting: MeetingRow | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (m: MeetingRow) => void;
+  onDeleted: (id: string) => void;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -785,8 +810,8 @@ function MeetingDialog({
     const fd = new FormData(e.currentTarget);
     start(async () => {
       const r = await saveMeeting({}, fd);
-      if (r.error) setError(r.error);
-      else onSaved();
+      if (r.error || !r.meeting) setError(r.error ?? "לא הצלחנו לשמור. נסי שוב.");
+      else onSaved(r.meeting);
     });
   };
   const remove = () => {
@@ -794,7 +819,7 @@ function MeetingDialog({
     start(async () => {
       const r = await deleteMeeting(meeting.id);
       if (r.error) setError(r.error);
-      else onSaved();
+      else onDeleted(meeting.id);
     });
   };
 

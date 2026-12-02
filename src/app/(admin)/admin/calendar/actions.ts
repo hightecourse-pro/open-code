@@ -8,9 +8,10 @@ import { israelLocalToIso } from "@/lib/utils";
 import { legsFor, travelProvider, type TravelProvider } from "@/lib/calendar/travel";
 import { addDays, isValidYmd, ymdOf, type MeetingRow, type TravelLeg } from "@/lib/calendar/shared";
 
-export type MeetingFormState = { error?: string; ok?: boolean; id?: string };
+/** The saved row comes back so the calendar can show it at once - the router's refresh may replay a stale tree. */
+export type MeetingFormState = { error?: string; ok?: boolean; meeting?: MeetingRow };
 
-const MEETING_COLS = "id, title, starts_at, ends_at, all_day, address, with_whom, notes, link";
+const MEETING_COLS = "id, title, starts_at, ends_at, all_day, address, with_whom, notes, link, updated_at";
 const str = (fd: FormData, key: string, max: number) => String(fd.get(key) ?? "").trim().slice(0, max);
 
 /** Create or update one meeting. Times arrive as Israel wall clock (date + HH:mm) and are stored as instants. */
@@ -49,20 +50,12 @@ export async function saveMeeting(_prev: MeetingFormState, formData: FormData): 
   };
 
   const supabase = await createClient();
-  if (id) {
-    const { error } = await supabase.from("admin_meetings").update(row).eq("id", id);
-    if (error) return { error: "לא הצלחנו לשמור. נסי שוב." };
-    revalidatePath("/admin/calendar");
-    return { ok: true, id };
-  }
-  const { data, error } = await supabase
-    .from("admin_meetings")
-    .insert({ ...row, created_by: me.id })
-    .select("id")
-    .single();
-  if (error || !data) return { error: "לא הצלחנו לשמור. נסי שוב." };
+  const saved = id
+    ? await supabase.from("admin_meetings").update(row).eq("id", id).select(MEETING_COLS).single()
+    : await supabase.from("admin_meetings").insert({ ...row, created_by: me.id }).select(MEETING_COLS).single();
+  if (saved.error || !saved.data) return { error: "לא הצלחנו לשמור. נסי שוב." };
   revalidatePath("/admin/calendar");
-  return { ok: true, id: data.id };
+  return { ok: true, meeting: saved.data as MeetingRow };
 }
 
 export async function deleteMeeting(id: string): Promise<{ error?: string }> {

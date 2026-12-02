@@ -19,6 +19,8 @@ export interface MeetingRow {
   with_whom: string | null;
   notes: string | null;
   link: string | null;
+  /** Lets the client keep its own fresher copy of a row over a stale server render. */
+  updated_at: string;
 }
 
 /** A community session (Zoom) - shown on the calendar read-only, so the team sees its own evenings. */

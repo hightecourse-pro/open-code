@@ -29,7 +29,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   const [{ data: meetings }, { data: sessions }] = await Promise.all([
     supabase
       .from("admin_meetings")
-      .select("id, title, starts_at, ends_at, all_day, address, with_whom, notes, link")
+      .select("id, title, starts_at, ends_at, all_day, address, with_whom, notes, link, updated_at")
       .lt("starts_at", toIso)
       .gt("ends_at", fromIso)
       .order("starts_at"),
