@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { Video, FolderOpen, ExternalLink, Check, ChevronDown, Star, CalendarDays } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, timeAgo } from "@/lib/utils";
 import { driveEmbedUrl } from "@/lib/drive";
-import { setStudied, saveCourseFeedback } from "@/app/(app)/courses/actions";
+import { setLessonDone, setStudied, saveCourseFeedback } from "@/app/(app)/courses/actions";
 import { logContentOpen } from "@/app/(app)/content/actions";
 import { ContentGate } from "@/components/patterns/content-gate";
 import type { ContentLink } from "@/types/database";
@@ -35,6 +35,10 @@ export interface CourseContentProps {
    * instead of the Drive material and its gate; studied + feedback stay.
    */
   materialOverride?: React.ReactNode;
+  /** Lessons she ticked ״סיימתי״ (content_progress). */
+  doneIds?: string[];
+  /** The last lesson she opened (content_views) - ״בפעם האחרונה פתחת״. */
+  lastViewed?: { linkId: string; at: string } | null;
 }
 
 export function CourseContent({
@@ -46,6 +50,8 @@ export function CourseContent({
   feedback,
   unlocked = false,
   materialOverride,
+  doneIds,
+  lastViewed = null,
 }: CourseContentProps) {
   const videos = links.filter((l) => l.kind === "video");
   const materials = links.filter((l) => l.kind === "materials");
@@ -73,6 +79,41 @@ export function CourseContent({
   const unitList = (units ?? []).filter((u) => u.links.length > 0);
   const hasUnits = unitList.length > 0;
 
+  // ״איפה אני אוחזת״ (a member's idea, 28/11: ״חזרתי אליו אחרי הפסקה ואין לי מושג מה ראיתי״): her ticks and
+  // the last lesson she opened, in the order the lessons are shown.
+  const [doneSet, setDoneSet] = useState<Set<string>>(() => new Set(doneIds ?? []));
+  const [last, setLast] = useState<{ linkId: string; at: string } | null>(lastViewed);
+  const lessons = hasUnits ? unitList.flatMap((u) => u.links.filter((l) => l.kind === "video")) : videos;
+  const doneCount = lessons.filter((v) => doneSet.has(v.id)).length;
+  const lastLesson = last ? (lessons.find((v) => v.id === last.linkId) ?? null) : null;
+  const nextLesson = (() => {
+    const from = lastLesson ? lessons.indexOf(lastLesson) + 1 : 0;
+    for (let i = from; i < lessons.length; i++) if (!doneSet.has(lessons[i].id)) return lessons[i];
+    return lessons.find((v) => !doneSet.has(v.id)) ?? null;
+  })();
+  const unitNameOf = (id: string) => unitList.find((u) => u.links.some((l) => l.id === id))?.name ?? null;
+  const toggleDone = (id: string) => {
+    const next = !doneSet.has(id);
+    setDoneSet((prev) => {
+      const s = new Set(prev);
+      if (next) s.add(id);
+      else s.delete(id);
+      return s;
+    });
+    start(() => void setLessonDone(courseId, id, next));
+  };
+  // Opening a lesson is what ״בפעם האחרונה פתחת״ means - written down even when the Drive player itself
+  // never loads (the 30-minute throttle in the log keeps the iframe's own entry from doubling it).
+  const openLesson = (id: string) => {
+    setLast({ linkId: id, at: new Date().toISOString() });
+    start(() => void logContentOpen({ ownerType: "course", ownerId: courseId, linkId: id, source: "embed" }));
+  };
+  const jumpTo = (id: string) => {
+    setOpenVideos((prev) => new Set(prev).add(id));
+    openLesson(id);
+    setTimeout(() => document.getElementById(`lesson-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+  };
+
   if (!materialOverride && !hasUnits && links.length === 0) {
     return (
       <div className="bg-white border border-ink-200 rounded-[16px] p-5 text-sm text-ink-500">
@@ -84,21 +125,43 @@ export function CourseContent({
   function videoBlock(v: ContentLink) {
     const embed = driveEmbedUrl(v.url);
     const isOpen = openVideos.has(v.id);
+    const isDone = doneSet.has(v.id);
     return (
-      <div key={v.id} className="bg-white border border-ink-200 rounded-[16px] overflow-hidden shadow-sm">
+      <div
+        key={v.id}
+        id={`lesson-${v.id}`}
+        data-testid={`lesson-${v.id}`}
+        className={cn("bg-white border border-ink-200 rounded-[16px] overflow-hidden shadow-sm", isDone && "border-[#A7E3C6]")}
+      >
         <div className={cn("flex items-center gap-2 px-4 py-2.5", isOpen && "border-b border-ink-100")}>
           <button
             type="button"
-            onClick={() => toggleVideo(v.id)}
+            onClick={() => {
+              toggleVideo(v.id);
+              if (!isOpen) openLesson(v.id);
+            }}
             aria-expanded={isOpen}
             className="flex items-center gap-2 flex-1 min-w-0 text-start cursor-pointer"
           >
-            <Video size={15} className="text-brand-pink-deep shrink-0" />
-            <span className="font-display font-semibold text-sm text-ink-1000 truncate">{v.title}</span>
+            <Video size={15} className={cn("shrink-0", isDone ? "text-[#1B7A4B]" : "text-brand-pink-deep")} />
+            <span className={cn("font-display font-semibold text-sm truncate", isDone ? "text-ink-500" : "text-ink-1000")}>{v.title}</span>
             <ChevronDown
               size={15}
               className={cn("text-ink-400 transition-transform shrink-0", isOpen && "rotate-180")}
             />
+          </button>
+          <button
+            type="button"
+            data-testid={`lesson-done-${v.id}`}
+            aria-pressed={isDone}
+            onClick={() => toggleDone(v.id)}
+            title={isDone ? "סימנת שסיימת - לחיצה מבטלת" : "סיימתי את השיעור"}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11.5px] font-semibold shrink-0",
+              isDone ? "bg-tint-mint border-[#A7E3C6] text-[#1B7A4B]" : "bg-white border-ink-300 text-ink-500 hover:border-brand-purple"
+            )}
+          >
+            <Check size={12} /> {isDone ? "סיימתי" : "סיימתי?"}
           </button>
           <a
             href={v.url}
@@ -188,6 +251,54 @@ export function CourseContent({
   // it: marking a course as studied has nothing to do with Drive.
   const material = (
     <div className="flex flex-col gap-4">
+      {lessons.length > 0 && (
+        <div data-testid="course-progress" className="bg-white border border-ink-200 rounded-[16px] p-4 shadow-sm flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="font-display font-bold text-[15px] text-ink-1000">איפה אני אוחזת</div>
+            <div data-testid="course-progress-count" className="text-[12.5px] text-ink-700">
+              סימנת ״סיימתי״ על {doneCount} מתוך {lessons.length} שיעורים{doneCount === lessons.length ? " · כל הכבוד!" : ""}
+            </div>
+          </div>
+          <div className="h-2 rounded-full bg-ink-100 overflow-hidden">
+            <div
+              className="h-full bg-brand-gradient rounded-full transition-[width]"
+              style={{ width: `${Math.round((doneCount / lessons.length) * 100)}%` }}
+            />
+          </div>
+          {lastLesson ? (
+            <div data-testid="course-last-viewed" className="text-[13px] text-ink-700">
+              בפעם האחרונה פתחת: <b>{lastLesson.title}</b>
+              {unitNameOf(lastLesson.id) ? ` (${unitNameOf(lastLesson.id)})` : ""} · {last ? timeAgo(last.at) : ""}
+            </div>
+          ) : (
+            <div className="text-[13px] text-ink-700">עוד לא פתחת שיעור בקורס הזה.</div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {lastLesson && !doneSet.has(lastLesson.id) && (
+              <button
+                type="button"
+                data-testid="course-resume"
+                onClick={() => jumpTo(lastLesson.id)}
+                className="text-[13px] font-semibold text-white bg-brand-gradient rounded-md px-3.5 py-1.5"
+              >
+                להמשיך מהשיעור הזה
+              </button>
+            )}
+            {nextLesson && nextLesson.id !== lastLesson?.id && (
+              <button
+                type="button"
+                data-testid="course-next"
+                onClick={() => jumpTo(nextLesson.id)}
+                className="text-[13px] font-semibold text-brand-purple bg-white border border-brand-purple rounded-md px-3.5 py-1.5"
+              >
+                {lastLesson ? "לשיעור הבא: " : "להתחיל: "}
+                {nextLesson.title}
+              </button>
+            )}
+          </div>
+          <p className="text-[11.5px] text-ink-500">סמני ״סיימתי״ ליד כל שיעור שגמרת - וכשתחזרי אחרי הפסקה תדעי בדיוק איפה עצרת.</p>
+        </div>
+      )}
       {hasUnits
         ? unitList.map((unit) => (
             <section
@@ -203,6 +314,10 @@ export function CourseContent({
                 )}
                 <span className="text-[12px] text-ink-500">
                   {unit.links.filter((l) => l.kind === "video").length} שיעורים
+                  {(() => {
+                    const n = unit.links.filter((l) => l.kind === "video" && doneSet.has(l.id)).length;
+                    return n ? ` · סיימת ${n}` : "";
+                  })()}
                 </span>
               </header>
               {unit.links.filter((l) => l.kind === "video").map(videoBlock)}

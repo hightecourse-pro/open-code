@@ -161,6 +161,28 @@ export default async function CoursesPage() {
     giftedLinks = data ?? [];
   }
 
+  // ״איפה אני אוחזת״ (a member's idea, 28/11): her ״סיימתי״ ticks and the last lesson she opened, per course.
+  const progressLinkIds = [...activeLinks, ...giftedLinks].filter((l) => l.kind === "video").map((l) => l.id);
+  const [{ data: doneRows }, { data: lastViews }] =
+    user && progressLinkIds.length
+      ? await Promise.all([
+          supabase.from("content_progress").select("link_id").eq("profile_id", user.id).in("link_id", progressLinkIds),
+          supabase
+            .from("content_views")
+            .select("link_id, created_at")
+            .eq("profile_id", user.id)
+            .in("link_id", progressLinkIds)
+            .order("created_at", { ascending: false })
+            .limit(300),
+        ])
+      : [{ data: [] as { link_id: string }[] }, { data: [] as { link_id: string | null; created_at: string }[] }];
+  const doneIds = (doneRows ?? []).map((r) => r.link_id);
+  const courseOfLink = new Map([...activeLinks, ...giftedLinks].map((l) => [l.id, l.owner_id]));
+  const lastViewOf = (courseId: string) => {
+    const v = (lastViews ?? []).find((x) => x.link_id && courseOfLink.get(x.link_id) === courseId);
+    return v?.link_id ? { linkId: v.link_id, at: v.created_at } : null;
+  };
+
   // New cycles first (the owner, 2/12: ״החדשים צריכים להיות למעלה״): the
   // course whose newest fresh unit is the freshest leads; a stable sort keeps
   // everything else in its usual order.
@@ -334,6 +356,8 @@ export default async function CoursesPage() {
           feedback={active?.feedback ?? null}
           unlocked={unlockedCourses.has(activeCourse.id)}
           materialOverride={activeExternal ? <ExternalCoursePanel rows={activeExternal} /> : undefined}
+          doneIds={doneIds}
+          lastViewed={lastViewOf(activeCourse.id)}
         />
       )}
 
@@ -362,6 +386,8 @@ export default async function CoursesPage() {
               feedback={giftedFbOf.get(course.id)?.feedback ?? null}
               unlocked={unlockedCourses.has(course.id)}
               materialOverride={giftedExternal.has(course.id) ? <ExternalCoursePanel rows={giftedExternal.get(course.id)!} /> : undefined}
+              doneIds={doneIds}
+              lastViewed={lastViewOf(course.id)}
             />
           </div>
         );
