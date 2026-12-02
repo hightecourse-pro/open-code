@@ -104,13 +104,14 @@ export function CourseCard({
           {course.title}
         </span>
         {isNew && (
-          // ״חדש״ - a fresh recording cycle (the owner, 2/12); a corner pill so
-          // the title and the bottom strips stay untouched.
+          // ״חדש״ - a fresh recording cycle (the owner, 2/12: ״בולט יותר עם
+          // הנפשה״): a gradient pill with a breathing glow and a twinkling
+          // spark, in a corner so the title and the bottom strips stay untouched.
           <span
             data-testid="course-new-pill"
-            className="absolute top-2 start-2 inline-flex items-center gap-1 bg-white text-brand-pink-deep text-[11px] font-display font-bold px-2 py-0.5 rounded-full shadow-sm"
+            className="absolute top-2 start-2 inline-flex items-center gap-1 bg-brand-gradient text-white text-[12.5px] font-display font-black px-2.5 py-1 rounded-full ring-2 ring-white/90 shadow-glow-pink animate-[oc-new-pill_1.6s_ease-in-out_infinite] motion-reduce:animate-none"
           >
-            <Sparkles size={11} /> חדש
+            <Sparkles size={12} className="animate-[oc-new-spark_1.6s_ease-in-out_infinite] motion-reduce:animate-none" /> חדש
           </span>
         )}
         {isActive && (

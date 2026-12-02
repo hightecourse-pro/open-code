@@ -337,3 +337,14 @@
   .bg-brand-glow          { background: var(--gradient-brand-glow); }
   .bg-celebrate           { background: var(--gradient-celebrate); }
 }
+
+/* ״חדש״ pill on a library course card (the owner, 2/12: ״בולט יותר עם הנפשה״):
+   a pulsing glow that breathes but never jumps; the utility adds motion-reduce. */
+@keyframes oc-new-pill {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(224, 65, 141, 0.55), 0 8px 24px rgba(224, 65, 141, 0.32); }
+  50% { transform: scale(1.07); box-shadow: 0 0 0 9px rgba(224, 65, 141, 0), 0 8px 24px rgba(224, 65, 141, 0.32); }
+}
+@keyframes oc-new-spark {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(20deg) scale(1.25); }
+}

@@ -109,6 +109,9 @@ export interface SidebarUser {
   /** The newest finished session's id - ״חדש״ on ״הקלטות סשנים״ until she
    * opens the page after each new recording (the owner, 17/11). null = no pill. */
   recordingsVersion?: string | null;
+  /** The newest fresh course unit's id - ״חדש״ on ״ספריית קורסים״ until she
+   * opens the library after each new recording cycle (the owner, 2/12). */
+  coursesVersion?: string | null;
 }
 
 /** Destinations that are not part of the mentor experience. Jobs ARE (senior
@@ -142,6 +145,9 @@ export function Sidebar({ user = DEFAULT_USER }: { user?: SidebarUser }) {
           ...(user.recordingsVersion
             ? { "/recordings": { key: "oc-recordings-seen", version: user.recordingsVersion } }
             : {}),
+          ...(user.coursesVersion
+            ? { "/courses": { key: "oc-courses-seen", version: user.coursesVersion } }
+            : {}),
         };
         for (const [href, { key, version }] of Object.entries(items)) {
           if (pathname === href || pathname.startsWith(href + "/")) {
@@ -155,7 +161,7 @@ export function Sidebar({ user = DEFAULT_USER }: { user?: SidebarUser }) {
       } catch {}
     }, 0);
     return () => clearTimeout(t);
-  }, [pathname, user.recordingsVersion]);
+  }, [pathname, user.recordingsVersion, user.coursesVersion]);
 
   return (
     <nav className="bg-white border-e border-ink-200 p-3 pt-3 flex flex-col gap-1 sticky top-0 h-screen overflow-y-auto">

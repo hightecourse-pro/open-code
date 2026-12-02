@@ -14,6 +14,10 @@ await page.fill('input[name="email"]', MEMBER.email);
 await page.fill('input[name="password"]', MEMBER.password);
 await page.click('button[type="submit"]');
 await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000 });
+// a fresh browser has not opened the library yet: the sidebar item carries ״חדש״
+await page.waitForLoadState("networkidle");
+const sidebarPillBefore = await page.locator('a[href="/courses"] >> text=חדש').count();
+ok(sidebarPillBefore >= 1, `sidebar ״חדש״ on ספריית קורסים before the visit: ${sidebarPillBefore}`);
 await page.goto(`${BASE}/courses`);
 await page.waitForLoadState("networkidle");
 // a member with an active course sees the catalogue folded - open it
@@ -21,6 +25,12 @@ const fold = page.locator("text=כל הקורסים בספרייה").first();
 if (await fold.isVisible().catch(() => false)) { await fold.click(); await page.waitForTimeout(400); }
 const pills = await page.locator('[data-testid="course-new-pill"]').count();
 ok(pills >= 7, `״חדש״ pills on the library cards: ${pills} (expected 7: codes 5, 8, 10, 15, 16, 17, 18)`);
+// the new ones lead: the first `pills` cards in the catalogue grid all carry the pill
+const cards = page.locator("div.grid > div");
+const firstWithout = await (async () => { const n = await cards.count(); for (let i = 0; i < Math.min(n, pills); i++) if ((await cards.nth(i).locator('[data-testid="course-new-pill"]').count()) === 0) return i; return -1; })();
+ok(firstWithout === -1, `the first ${pills} cards are the new ones (first card without a pill: ${firstWithout === -1 ? "none" : firstWithout})`);
+const animated = await page.locator('[data-testid="course-new-pill"]').first().evaluate((el) => getComputedStyle(el).animationName);
+ok(animated === "oc-new-pill", `pill animation running: ${animated}`);
 for (const t of EXPECT_TITLES) ok(await page.locator(`text=${t}`).first().isVisible().catch(() => false), `card: ${t}`);
 // open the first new card's syllabus and look for a ״חדש״ unit tag
 const firstPill = page.locator('[data-testid="course-new-pill"]').first();
@@ -30,6 +40,11 @@ await page.waitForTimeout(300);
 const unitTag = await card.locator("li >> text=חדש").count();
 ok(unitTag >= 1, `unit-level ״חדש״ tag inside the opened syllabus: ${unitTag}`);
 await page.screenshot({ path: new URL("./verify-course-new-pill.png", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), fullPage: true });
+// opening the library marks it seen: elsewhere the sidebar pill is gone
+await page.goto(`${BASE}/forum`);
+await page.waitForLoadState("networkidle");
+const sidebarPillAfter = await page.locator('a[href="/courses"] >> text=חדש').count();
+ok(sidebarPillAfter === 0, `sidebar ״חדש״ on ספריית קורסים after the visit: ${sidebarPillAfter} (expected 0)`);
 await browser.close();
 console.log(fails ? `${fails} FAILED` : "ALL OK");
 process.exit(fails ? 1 : 0);

@@ -17,6 +17,7 @@ import { judgeAccessFor } from "@/lib/judging";
 import { COURSE_KEY } from "@/lib/course-registration";
 import { isSubscriber, requireCommunityAccess } from "@/lib/auth";
 import { mayOpenSessions } from "@/lib/content-access";
+import { unitIsNew } from "@/lib/course-library";
 import { claimExternalApplications } from "@/lib/claim-external";
 import { getFeedbackAspects } from "@/lib/feedback-questions";
 import { createClient } from "@/lib/supabase/server";
@@ -67,6 +68,24 @@ const latestRecording = unstable_cache(
     return data ? { id: data.id, open_to_all: data.open_to_all } : null;
   },
   ["latest-recording"],
+  { revalidate: 60 }
+);
+
+// The newest course unit (קוביה) - the version behind the ״חדש״ pill on
+// ״ספריית קורסים״ (the owner, 2/12): while it is still fresh (unitIsNew) the
+// pill shows until she opens the library, and returns with the next cycle.
+const latestCourseUnit = unstable_cache(
+  async (): Promise<{ id: string; created_at: string } | null> => {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("course_units")
+      .select("id, created_at")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return data ? { id: data.id, created_at: data.created_at } : null;
+  },
+  ["latest-course-unit"],
   { revalidate: 60 }
 );
 
@@ -198,11 +217,12 @@ export default async function AuthenticatedLayout({
   // launch nudge is on - only fetched when someone will actually see them.
   // The external-applications claim rides in the same wave: an application
   // the team recorded by her email becomes hers on the first navigation.
-  const [feedbackAspects, hired, launchNudgeOn, latestRec, hiresSeen, gradesCount] = await Promise.all([
+  const [feedbackAspects, hired, launchNudgeOn, latestRec, latestUnit, hiresSeen, gradesCount] = await Promise.all([
     feedbackSession ? getFeedbackAspects() : Promise.resolve([]),
     recentlyHired(),
     launchNudgeFlag(),
     latestRecording(),
+    latestCourseUnit(),
     // Which celebrations SHE already saw (the owner, 18/9) - per member.
     createAdminClient()
       .from("hire_banner_seen")
@@ -293,6 +313,10 @@ export default async function AuthenticatedLayout({
         // (or when the newest session is open to the whole community).
         recordingsVersion:
           latestRec && (mayOpenSessions(profile) || latestRec.open_to_all) ? latestRec.id : null,
+        // ״חדש״ on ״ספריית קורסים״ while the newest unit is fresh; mentors have
+        // no library item, so nothing to mark for them.
+        coursesVersion:
+          latestUnit && profile.role !== "mentor" && unitIsNew(latestUnit.created_at) ? latestUnit.id : null,
       }}
     >
       {feedbackSession && (

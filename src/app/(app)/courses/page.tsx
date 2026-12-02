@@ -81,11 +81,11 @@ export default async function CoursesPage() {
     .from("course_units")
     .select("id, course_id, name, year, sort_order, created_at")
     .order("sort_order", { ascending: true });
-  const unitsByCourse = new Map<string, { id: string; name: string; year: number | null; isNew: boolean }[]>();
+  const unitsByCourse = new Map<string, { id: string; name: string; year: number | null; isNew: boolean; createdAt: string }[]>();
   for (const u of allUnits ?? []) {
     const arr = unitsByCourse.get(u.course_id) ?? [];
     // ״חדש״ - a unit added in the last NEW_UNIT_DAYS (the 2026 recordings).
-    arr.push({ id: u.id, name: u.name, year: u.year, isNew: unitIsNew(u.created_at) });
+    arr.push({ id: u.id, name: u.name, year: u.year, isNew: unitIsNew(u.created_at), createdAt: u.created_at });
     unitsByCourse.set(u.course_id, arr);
   }
 
@@ -161,7 +161,13 @@ export default async function CoursesPage() {
     giftedLinks = data ?? [];
   }
 
-  const courseCards = (courses ?? []).map((course) => {
+  // New cycles first (the owner, 2/12: ״החדשים צריכים להיות למעלה״): the
+  // course whose newest fresh unit is the freshest leads; a stable sort keeps
+  // everything else in its usual order.
+  const newestAt = (courseId: string) =>
+    Math.max(0, ...(unitsByCourse.get(courseId) ?? []).filter((u) => u.isNew).map((u) => new Date(u.createdAt).getTime()));
+  const ordered = [...(courses ?? [])].sort((a, b) => newestAt(b.id) - newestAt(a.id));
+  const courseCards = ordered.map((course) => {
     const units = unitsByCourse.get(course.id) ?? [];
     const years = [...new Set(units.map((u) => u.year).filter(Boolean))] as number[];
     // "שנות קורס", not "מחזורים" - the PM's wording call.
