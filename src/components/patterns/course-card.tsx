@@ -27,7 +27,9 @@ export interface CourseCardProps {
   /** Year summary, e.g. "שנות הקורס: 2023–2025" (courses with units). */
   cycles?: string | null;
   /** Unit names+years - the "מה לומדים" syllabus peek (PM feedback). */
-  syllabus?: { name: string; year: number | null }[];
+  syllabus?: { name: string; year: number | null; isNew?: boolean }[];
+  /** A unit was added recently (unitIsNew) - the ״חדש״ pill on the cover. */
+  isNew?: boolean;
   /** This is HER course this month - marked, never buttoned. */
   isActive?: boolean;
   /** True when another course (or a still-running month) blocks this one. */
@@ -50,6 +52,7 @@ export function CourseCard({
   course,
   cycles,
   syllabus = [],
+  isNew = false,
   isActive = false,
   locked,
   resume = false,
@@ -100,6 +103,16 @@ export function CourseCard({
         <span className="text-white font-display font-black text-[19px] leading-snug line-clamp-2 drop-shadow-sm">
           {course.title}
         </span>
+        {isNew && (
+          // ״חדש״ - a fresh recording cycle (the owner, 2/12); a corner pill so
+          // the title and the bottom strips stay untouched.
+          <span
+            data-testid="course-new-pill"
+            className="absolute top-2 start-2 inline-flex items-center gap-1 bg-white text-brand-pink-deep text-[11px] font-display font-bold px-2 py-0.5 rounded-full shadow-sm"
+          >
+            <Sparkles size={11} /> חדש
+          </span>
+        )}
         {isActive && (
           <div className="absolute inset-x-0 bottom-0 bg-white/92 text-brand-pink-deep text-[12px] font-display font-bold py-1 text-center flex items-center justify-center gap-1">
             <CheckCircle2 size={13} /> הקורס שלך החודש
@@ -156,6 +169,9 @@ export function CourseCard({
                     <span className="text-brand-pink-deep">•</span>
                     {u.name}
                     {u.year ? <span className="text-ink-400">({u.year})</span> : null}
+                    {u.isNew ? (
+                      <span className="text-brand-pink-deep font-semibold text-[11px] self-center">חדש</span>
+                    ) : null}
                   </li>
                 ))}
               </ul>

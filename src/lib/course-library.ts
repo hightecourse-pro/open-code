@@ -10,6 +10,20 @@ export function swapEligibleAt(takenAtIso: string): Date {
 }
 
 /**
+ * The ״חדש״ pill in the library (the owner, 2/12: the Hightecourse 2026
+ * recordings go in ״עם אינדיקציה של חדש״): a unit (קוביה) counts as new for
+ * NEW_UNIT_DAYS after it was added, so the pill appears when a course is
+ * created or gets a fresh year cycle, and retires on its own.
+ */
+export const NEW_UNIT_DAYS = 60;
+
+export function unitIsNew(createdAtIso: string | null | undefined, now: Date = new Date()): boolean {
+  if (!createdAtIso) return false;
+  const age = now.getTime() - new Date(createdAtIso).getTime();
+  return age >= 0 && age < NEW_UNIT_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/**
  * The team cancelled her choice from the admin screen (the owner, 18/9:
  * "לבטל בחירה של קורס כדי שתוכל לבחור אחד אחר"). A released take does not
  * start the rolling month - she may pick a new course right away.

@@ -9,7 +9,7 @@ import { UpgradeCard } from "@/components/patterns/upgrade-prompt";
 import { isSubscriber, requireCommunityAccess } from "@/lib/auth";
 import { CollapsibleSection } from "@/components/patterns/collapsible-section";
 import { JumpToCatalogue } from "@/components/patterns/jump-to-catalogue";
-import { COURSE_DATE_HE, releasedByTeam, swapEligibleAt } from "@/lib/course-library";
+import { COURSE_DATE_HE, releasedByTeam, swapEligibleAt, unitIsNew } from "@/lib/course-library";
 import { loadExternalAccess, type ExternalAccessRow } from "@/lib/course-external";
 import { ExternalCoursePanel } from "@/components/patterns/external-course-panel";
 import type { ContentLink } from "@/types/database";
@@ -79,12 +79,13 @@ export default async function CoursesPage() {
   // Tolerates the table not existing yet (pre-migration deploys).
   const { data: allUnits } = await supabase
     .from("course_units")
-    .select("id, course_id, name, year, sort_order")
+    .select("id, course_id, name, year, sort_order, created_at")
     .order("sort_order", { ascending: true });
-  const unitsByCourse = new Map<string, { id: string; name: string; year: number | null }[]>();
+  const unitsByCourse = new Map<string, { id: string; name: string; year: number | null; isNew: boolean }[]>();
   for (const u of allUnits ?? []) {
     const arr = unitsByCourse.get(u.course_id) ?? [];
-    arr.push({ id: u.id, name: u.name, year: u.year });
+    // ״חדש״ - a unit added in the last NEW_UNIT_DAYS (the 2026 recordings).
+    arr.push({ id: u.id, name: u.name, year: u.year, isNew: unitIsNew(u.created_at) });
     unitsByCourse.set(u.course_id, arr);
   }
 
@@ -172,7 +173,8 @@ export default async function CoursesPage() {
         key={course.id}
         course={course}
         cycles={courseYears}
-        syllabus={units.map((u) => ({ name: u.name, year: u.year }))}
+        syllabus={units.map((u) => ({ name: u.name, year: u.year, isNew: u.isNew }))}
+        isNew={units.some((u) => u.isNew)}
         gifted={giftedIds.includes(course.id)}
         isActive={activeCourse?.id === course.id}
         locked={

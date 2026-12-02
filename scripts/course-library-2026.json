@@ -1,0 +1,139 @@
+[
+  {
+    "code": 10,
+    "name": "Advanced GenAI & Agentic AI for Developers - מהבסיס כולל תרגול",
+    "year": 2026,
+    "courseTitle": "Advanced GenAI & Agentic AI for Developers",
+    "category": "AI",
+    "sourceFolder": "Advanced GenAI & Agentic AI for Developers - מהבסיס כולל תרגול",
+    "videos": [
+      "https://drive.google.com/file/d/1g9TALsrvJzEHiWkS8timMK8SgVgJPnMo/view?usp=drive_link",
+      "https://drive.google.com/file/d/10w3EuQfbgsuL9tRKQgdLQVISPpdMH7NJ/view?usp=drive_link",
+      "https://drive.google.com/file/d/1sJm_euWdiBycs39k809aNgp59c0JQLX_/view?usp=drive_link",
+      "https://drive.google.com/file/d/1_sRzrCQao40PANaihpFMi_OFOdV-Xfs6/view?usp=drive_link",
+      "https://drive.google.com/file/d/1eoauGYKgtNn7AH-dqHCow-QM5mOCSoAy/view?usp=drive_link",
+      "https://drive.google.com/file/d/1OyFqdbFlJ5DcZpoQ8ajLXbYwmf0TyEvB/view?usp=drive_link"
+    ],
+    "minutes": [86, 115, 105, 106, 55, 103],
+    "materials": []
+  },
+  {
+    "code": 10,
+    "name": "Advanced GenAI & Agentic AI for Developers - מתקדם מאוד",
+    "year": 2026,
+    "courseTitle": "Advanced GenAI & Agentic AI for Developers",
+    "category": "AI",
+    "sourceFolder": "Advanced GenAI & Agentic AI for Developers - מתקדם מאוד",
+    "videos": [
+      "https://drive.google.com/file/d/1q3nx-iyWWFSa_y1dncYPw51UddbwekLX/view?usp=drive_link",
+      "https://drive.google.com/file/d/1vvqx56I7g4xhLvpfM8xFLGxJ-BFLSpJM/view?usp=drive_link",
+      "https://drive.google.com/file/d/1HQJppUdnxvPzRbLhGeDsQapOfVRhsLar/view?usp=drive_link",
+      "https://drive.google.com/file/d/1d_lRuDDiGdazHXr5pvZSyqJ-T_XPhPc-/view?usp=drive_link",
+      "https://drive.google.com/file/d/1UdCSf-0v3lZ2tLptSxJDF3me41o1lVqs/view?usp=drive_link",
+      "https://drive.google.com/file/d/11_mnkP8_63i726q-rBGJZVNRy04DTUuC/view?usp=drive_link"
+    ],
+    "minutes": [74, 121, 114, 92, 114, 118],
+    "materials": []
+  },
+  {
+    "code": 8,
+    "name": "AI מתקדם למנהלים ומנתחי מערכות",
+    "year": 2026,
+    "sourceFolder": "AI מתקדם למנהלים ומנתחי מערכות",
+    "videos": [
+      "https://drive.google.com/file/d/1j81Tdq9dLAlM1UzHmNdu2d29c-7zcrCm/view?usp=drive_link",
+      "https://drive.google.com/file/d/18R31eTqm_PtVMw8q3E2hghI-U6QldHs6/view?usp=drive_link",
+      "https://drive.google.com/file/d/1XHdAD-1_V5zpBwbzC5mmQMFyqsBHuwfT/view?usp=drive_link",
+      "https://drive.google.com/file/d/15dmGTwIc1ASN3I0ikDUMjz8EkDRDLZ94/view?usp=drive_link",
+      "https://drive.google.com/file/d/1Kla41CcRS6IUlFaXBwt1pvb6vAQZG6cr/view?usp=drive_link",
+      "https://drive.google.com/file/d/1InaOcck17eVsfHunEkHaAlKaO9r8qGuN/view?usp=drive_link"
+    ],
+    "minutes": [76, 80, 101, 97, 107, 117],
+    "materials": ["https://drive.google.com/drive/folders/1NmgN3U7tDzdRIYsDE3evGuzQk0lyPkul"]
+  },
+  {
+    "code": 5,
+    "name": "יישום ופיתוח Salesforce בעידן ה־AI",
+    "year": 2026,
+    "sourceFolder": "יישום ופיתוח Salesforce בעידן ה־AI",
+    "videos": [
+      "https://drive.google.com/file/d/1NS7XI3wib2HPBd5bUkgEJpLylYngS8_G/view?usp=drive_link",
+      "https://drive.google.com/file/d/1IZvwQGVvKJSFS7Ch8l3YJ7owXRd7IjTV/view?usp=drive_link",
+      "https://drive.google.com/file/d/1u4_MwmnDMfjpjctLFATM1qFtTdDftT30/view?usp=drive_link",
+      "https://drive.google.com/file/d/1YlWYYfW_hkY2MbGhMyKEsME5pWRjnkTh/view?usp=drive_link",
+      "https://drive.google.com/file/d/11ZcSxuoOZruBbRTCuZef4ouTdg2J0o_n/view?usp=drive_link",
+      "https://drive.google.com/file/d/1qpsc2rY0ba2_3jMRgZOsURGMR3VZ7mhx/view?usp=drive_link"
+    ],
+    "minutes": [78, 136, 102, 108, 95, 103],
+    "materials": ["https://drive.google.com/drive/folders/1uM-g0iNX1B4dgEqxdUyqluq4DZ0O1MJK"]
+  },
+  {
+    "code": 15,
+    "name": "UX מתקדם למעצבים מנוסים בעידן ה-AI",
+    "year": 2026,
+    "sourceFolder": "UX מתקדם למעצבים מנוסים בעידן ה-AI",
+    "videos": [
+      "https://drive.google.com/file/d/1HWAs2GLukeN9HKlEu40byCONk6oN1E7B/view?usp=drive_link",
+      "https://drive.google.com/file/d/1ypqZBw-gYoxtBPE_nF6Vyaps17NVUCrP/view?usp=drive_link",
+      "https://drive.google.com/file/d/1oVXgmYT9A2TsJvt-YybxFWg8vlRvAArW/view?usp=drive_link",
+      "https://drive.google.com/file/d/1gq-0hH6KfCFXCYRrfndAv7rRDpE6ywp7/view?usp=drive_link",
+      "https://drive.google.com/file/d/1O_JJhSrKfEINlt5BZ8LxDHNS1fHRmafr/view?usp=drive_link"
+    ],
+    "minutes": [75, 122, 115, 101, 107],
+    "materials": []
+  },
+  {
+    "code": 16,
+    "name": "Vibe Coding - פיתוח מקצה לקצה באמצעות כלי AI",
+    "year": 2026,
+    "courseTitle": "Vibe Coding - פיתוח מקצה לקצה באמצעות כלי AI",
+    "category": "AI",
+    "sourceFolder": "Vibe Coding - פיתוח מקצה לקצה באמצעות כלי AI",
+    "videos": [
+      "https://drive.google.com/file/d/1A13rcKFYy8wDLg4UXgFx4mP9MHh3sB-x/view?usp=drive_link",
+      "https://drive.google.com/file/d/1PGv8ihlJFOapHhhYqBgwQVz_3pySdZmv/view?usp=drive_link",
+      "https://drive.google.com/file/d/1-9WCcCDVUM0DOaXXwYJQU0AYhiG3_T6L/view?usp=drive_link",
+      "https://drive.google.com/file/d/17OgixC3JZMbPO4yoQPFsCg1sIVaZPDSe/view?usp=drive_link",
+      "https://drive.google.com/file/d/11gkW9yCSCjC3iqRCiyuMKtF3jkBJhreJ/view?usp=drive_link",
+      "https://drive.google.com/file/d/1RSHsTUEjpCKMup79NiTHrKpY3v7nvLLY/view?usp=drive_link"
+    ],
+    "minutes": [110, 119, 73, 97, 96, 77],
+    "materials": ["https://drive.google.com/drive/folders/14SAI77ZEMUN0c1LaFTjG0wl87zcGiUTK"]
+  },
+  {
+    "code": 17,
+    "name": "Cloud Data & AI Agents for BI Developers",
+    "year": 2026,
+    "courseTitle": "Cloud Data & AI Agents for BI Developers",
+    "category": "Data",
+    "sourceFolder": "Cloud Data & AI Agents for BI Developers",
+    "videos": [
+      "https://drive.google.com/file/d/1VxoA2vGu_0btWAKO5DQ-m9oID6-6xKRf/view?usp=drive_link",
+      "https://drive.google.com/file/d/1j3UuycqQesBUyRuwosuLOb9ws8DC0vrW/view?usp=drive_link",
+      "https://drive.google.com/file/d/1IqFY69fTB2LtO78zEkBSUNmqrQ-Y4IL5/view?usp=drive_link",
+      "https://drive.google.com/file/d/11GXyi6ZK6GfXvyEIIIVLi8ZrJUmBQ6Lt/view?usp=drive_link",
+      "https://drive.google.com/file/d/1O_8Z9Sw9idO-vLeixrkquj9SAbgG3VRv/view?usp=drive_link",
+      "https://drive.google.com/file/d/1aCTZ3el2M9NRlaTaMaBX36cLTVYmkTQe/view?usp=drive_link"
+    ],
+    "minutes": [87, 107, 99, 103, 97, 108],
+    "materials": []
+  },
+  {
+    "code": 18,
+    "name": "מיומנויות רכות בעולם העבודה החדש",
+    "year": 2026,
+    "courseTitle": "מיומנויות רכות בעולם העבודה החדש",
+    "category": "מיומנויות רכות",
+    "sourceFolder": "מיומנויות רכות בעולם העבודה החדש",
+    "videos": [
+      "https://drive.google.com/file/d/13wvmE1DWB3yhLtcHP_0tILGuJstF4qdO/view?usp=drive_link",
+      "https://drive.google.com/file/d/1-JV4d5t66PhYdl3fowj66hahtJMCxrTr/view?usp=drive_link",
+      "https://drive.google.com/file/d/19IepsXo4Cgyg5fa3NlxN-HnQZXUODBJW/view?usp=drive_link",
+      "https://drive.google.com/file/d/1NwaTQ24agTIE3BvgkvtZgQDhnXZcN7lD/view?usp=drive_link",
+      "https://drive.google.com/file/d/1l2U9mlAheWBEOzPwlFwyvNbtAzCzhXsZ/view?usp=drive_link",
+      "https://drive.google.com/file/d/1ROhCaY_Bw0ASfZARK7TpIK0aunU0eZ0m/view?usp=drive_link"
+    ],
+    "minutes": [61, 105, 85, 86, 49, 54],
+    "materials": []
+  }
+]
