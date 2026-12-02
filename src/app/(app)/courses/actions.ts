@@ -144,6 +144,45 @@ export async function setStudied(courseId: string, studied: boolean): Promise<vo
   revalidatePath("/courses");
 }
 
+/**
+ * ״סיימתי״ on one lesson (a member's idea, 28/11: ״לראות איכשהו איפה את אוחזת בקורס שלך״). The course bar
+ * follows the ticks - done lessons out of the course's lessons - unless she marked the whole course as studied.
+ */
+export async function setLessonDone(courseId: string, linkId: string, done: boolean): Promise<void> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+  if (done) {
+    await supabase.from("content_progress").upsert({ profile_id: user.id, link_id: linkId }, { onConflict: "profile_id,link_id" });
+  } else {
+    await supabase.from("content_progress").delete().eq("profile_id", user.id).eq("link_id", linkId);
+  }
+  const { data: links } = await supabase
+    .from("content_links")
+    .select("id")
+    .eq("owner_type", "course")
+    .eq("owner_id", courseId)
+    .eq("kind", "video");
+  const ids = (links ?? []).map((l) => l.id);
+  if (ids.length) {
+    const { count } = await supabase
+      .from("content_progress")
+      .select("link_id", { count: "exact", head: true })
+      .eq("profile_id", user.id)
+      .in("link_id", ids);
+    const pct = Math.round(((count ?? 0) / ids.length) * 100);
+    await supabase
+      .from("enrollments")
+      .update({ progress_pct: pct })
+      .eq("profile_id", user.id)
+      .eq("course_id", courseId)
+      .eq("studied", false);
+  }
+  revalidatePath("/courses");
+}
+
 /** Save a short course feedback (1–5 rating + free text). */
 export async function saveCourseFeedback(
   courseId: string,

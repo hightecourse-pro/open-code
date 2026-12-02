@@ -16,7 +16,12 @@ import { processShareQueue } from "@/lib/drive-shares";
  *      A send-day that lands on Shabbat/chag moves EARLIER; the copy carries
  *      the explicit end date, so moved wording stays true.
  *   2. The day AFTER the period ends - access is blocked ("הסתיים ב-14,
- *      ב-15 הכל חסום"). Blocking runs every day; it is automatic, not mail.
+ *      ב-15 הכל חסום") - but ONLY for a subscription she ended herself
+ *      (canceled_at). A renewing one whose keva charge has not landed yet
+ *      stays live (the owner, 2/12, after רחל שולזינגר sat ״מושהה״ for 16
+ *      hours while her charge was on its way: ״צריך שלא יהיה תקופה מושהית
+ *      אם לא ביטלה דרך המערכת״); from the fourth day without a charge the
+ *      team gets an alert instead, and pauses by hand if she really stopped.
  *   3. The "המנוי הסתיים" email - on the first email-eligible day after the
  *      block (never on Shabbat/chag).
  *
@@ -25,6 +30,9 @@ import { processShareQueue } from "@/lib/drive-shares";
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+/** A renewing subscription whose period ended this many days ago without a charge is flagged to the team. */
+const UNPAID_ALERT_DAYS = 3;
 
 function authorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
@@ -55,11 +63,12 @@ export async function GET(request: Request) {
   const emailDay = isEmailDay(todayIL);
 
   // ---------------------------------------------------------------- expire
-  // Blocked from the day AFTER the period's calendar day (Israel time): a
-  // subscription whose end date was yesterday or earlier is deactivated now.
+  // Blocked from the day AFTER the period's calendar day (Israel time) - for
+  // a subscription SHE ended (canceled_at). A renewing one is never paused by
+  // this job (the owner, 2/12); past UNPAID_ALERT_DAYS it becomes an alert.
   const { data: endedRows, error } = await admin
     .from("subscriptions")
-    .select("profile_id, current_period_end")
+    .select("id, profile_id, current_period_end, canceled_at")
     // Every live state, not just 'active' - a stale 'trialing' or 'past_due'
     // row would otherwise keep access forever.
     .in("status", ["active", "trialing", "past_due"])
@@ -71,10 +80,14 @@ export async function GET(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  const toExpire = (endedRows ?? []).filter(
+  const endedBefore = (endedRows ?? []).filter(
     (s) => ymdIL(new Date(s.current_period_end as string)) < todayIL
   );
-  const endedIds = [...new Set(toExpire.map((s) => s.profile_id))];
+  const toExpire = endedBefore.filter((s) => !!s.canceled_at);
+  const unpaid = endedBefore.filter(
+    (s) => !s.canceled_at && shiftDay(ymdIL(new Date(s.current_period_end as string)), UNPAID_ALERT_DAYS) < todayIL
+  );
+  const endedIds = [...new Set([...toExpire, ...unpaid].map((s) => s.profile_id))];
 
   // A member whose ended row sits beside a live one that still runs (a
   // leftover 3-day keva grace next to the real month she paid for - אילה
@@ -100,7 +113,9 @@ export async function GET(request: Request) {
       }
     }
   }
-  const ids = endedIds.filter((id) => !stillCovered.has(id));
+  const ids = [...new Set(toExpire.map((s) => s.profile_id))].filter((id) => !stillCovered.has(id));
+  const canceledAtOf = new Map(toExpire.map((s) => [s.profile_id, s.canceled_at as string]));
+  const unpaidRows = unpaid.filter((s) => !stillCovered.has(s.profile_id));
 
   // -------------------------------------------- reminders (2 days ahead)
   // Only subscriptions that are actually ENDING get one: renewal turned off
@@ -186,6 +201,7 @@ export async function GET(request: Request) {
       todayIL,
       emailDay,
       expiring: ids.length,
+      unpaid: unpaidRows.length,
       stillCovered: [...stillCovered],
       remindersDue: reminderDue.length,
       endedEmailsDue: (endedUnmailed ?? []).length,
@@ -199,6 +215,7 @@ export async function GET(request: Request) {
   const everyone = [
     ...new Set([
       ...ids,
+      ...unpaidRows.map((s) => s.profile_id),
       ...reminderDue.map((s) => s.profile_id),
       ...(endedUnmailed ?? []).map((s) => s.profile_id),
     ]),
@@ -246,21 +263,41 @@ export async function GET(request: Request) {
     try {
       await deactivateSubscription(profileId);
       expiredCount++;
-      // A subscription that reached expiry with no renewal recorded is
-      // exactly the case the owner asked to SEE: either she truly stopped
-      // paying, or a renewal callback never arrived while the card kept being
-      // charged. Both deserve a row in the alerts center, per member.
+      // She ended it herself and the period ran out - the row the team sees.
       const who = whoOf.get(profileId);
+      const canceledDay = canceledAtOf.get(profileId);
       await raiseAlert({
         kind: "subscription_expired",
-        severity: "warning",
-        title: `המנוי של ${who?.full_name ?? profileId} פג בלי חידוש - הועברה להשהיה`,
-        body: "לא נרשם תשלום מחדש. אם היא כן חויבה בכרטיס - זה חידוש שלא דווח, וצריך לרשום אותו ידנית בדף שלה.",
+        severity: "info",
+        title: `המנוי של ${who?.full_name ?? profileId} הסתיים לפי הביטול שלה - הועברה להשהיה`,
+        body: `ביטלה את החידוש ב-${canceledDay ? hebDateLine(ymdIL(new Date(canceledDay))) : "-"}. חזרה - ״חידוש המנוי״ בדף המנוי שלה או תשלום חדש.`,
         context: { profileId },
         dedupeKey: `sub-expired:${profileId}`,
       });
     } catch (e) {
       console.error("[subscriptions] expire failed:", profileId, e);
+    }
+  }
+
+  // 2b. renewing subscriptions whose charge is late - an alert, never a pause
+  // (the owner, 2/12). One row per period; the same key bumps the count daily.
+  let unpaidAlerts = 0;
+  for (const s of unpaidRows) {
+    try {
+      const endDay = ymdIL(new Date(s.current_period_end as string));
+      const days = Math.floor((now.getTime() - new Date(s.current_period_end as string).getTime()) / 86_400_000);
+      const who = whoOf.get(s.profile_id);
+      await raiseAlert({
+        kind: "subscription_unpaid",
+        severity: days >= 14 ? "critical" : "warning",
+        title: `לא הגיע חיוב ל${who?.full_name ?? s.profile_id} - התקופה נגמרה ב-${hebDateLine(endDay)} (לפני ${days} ימים), המנוי נשאר פעיל`,
+        body: "לפי הכלל (2.12): מי שלא ביטלה דרך המערכת לא מושהית אוטומטית. לבדוק בנדרים אם הוראת הקבע חיה ומתי החיוב הבא; אם היא באמת הפסיקה לשלם - להשהות ידנית בתיק החברה.",
+        context: { profileId: s.profile_id, subscriptionId: s.id, periodEnd: s.current_period_end },
+        dedupeKey: `sub-unpaid:${s.id}:${endDay}`,
+      });
+      unpaidAlerts++;
+    } catch (e) {
+      console.error("[subscriptions] unpaid alert failed:", s.profile_id, e);
     }
   }
 
@@ -392,6 +429,7 @@ export async function GET(request: Request) {
     todayIL,
     emailDay,
     expired: expiredCount,
+    unpaidAlerts,
     leftoverRowsClosed,
     endedMailsSuppressed,
     remindersSent,

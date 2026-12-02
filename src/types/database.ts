@@ -1878,6 +1878,13 @@ export interface Database {
        * The owner columns land with supabase/_content_access_log.sql - the app
        * falls back to the legacy {link_id, profile_id} insert until it runs.
        */
+      /** ״איפה אני אוחזת״ (2/12): her own ״סיימתי״ tick per lesson. */
+      content_progress: {
+        Row: { profile_id: string; link_id: string; done_at: string };
+        Insert: { profile_id: string; link_id: string; done_at?: string };
+        Update: Partial<Database["public"]["Tables"]["content_progress"]["Insert"]>;
+        Relationships: [];
+      };
       content_views: {
         Row: {
           id: string;
