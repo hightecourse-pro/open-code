@@ -1,6 +1,6 @@
 [
   {
-    "code": 10,
+    "code": 21,
     "name": "Advanced GenAI & Agentic AI for Developers - מהבסיס כולל תרגול",
     "year": 2026,
     "courseTitle": "Advanced GenAI & Agentic AI for Developers",
@@ -18,7 +18,7 @@
     "materials": []
   },
   {
-    "code": 10,
+    "code": 21,
     "name": "Advanced GenAI & Agentic AI for Developers - מתקדם מאוד",
     "year": 2026,
     "courseTitle": "Advanced GenAI & Agentic AI for Developers",
@@ -70,9 +70,11 @@
     "materials": ["https://drive.google.com/drive/folders/1uM-g0iNX1B4dgEqxdUyqluq4DZ0O1MJK"]
   },
   {
-    "code": 15,
+    "code": 20,
     "name": "UX מתקדם למעצבים מנוסים בעידן ה-AI",
     "year": 2026,
+    "courseTitle": "UX מתקדם למעצבים מנוסים בעידן ה-AI",
+    "category": "UX",
     "sourceFolder": "UX מתקדם למעצבים מנוסים בעידן ה-AI",
     "videos": [
       "https://drive.google.com/file/d/1HWAs2GLukeN9HKlEu40byCONk6oN1E7B/view?usp=drive_link",
