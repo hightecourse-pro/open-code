@@ -52,9 +52,11 @@
     "materials": ["https://drive.google.com/drive/folders/1NmgN3U7tDzdRIYsDE3evGuzQk0lyPkul"]
   },
   {
-    "code": 5,
+    "code": 19,
     "name": "יישום ופיתוח Salesforce בעידן ה־AI",
     "year": 2026,
+    "courseTitle": "יישום ופיתוח Salesforce בעידן ה־AI",
+    "category": "Salesforce",
     "sourceFolder": "יישום ופיתוח Salesforce בעידן ה־AI",
     "videos": [
       "https://drive.google.com/file/d/1NS7XI3wib2HPBd5bUkgEJpLylYngS8_G/view?usp=drive_link",
