@@ -67,8 +67,14 @@ function actionFor(a: AlertItem): { href: string; label: string } | null {
   switch (a.kind) {
     case "subscription_expired":
       return ctx.profileId
-        ? { href: `/admin/members/${ctx.profileId}`, label: "לרישום ידני בדף שלה" }
+        ? { href: `/admin/members/${ctx.profileId}`, label: "לתיק שלה" }
         : { href: "/admin/members", label: "למסך החברות" };
+    // A renewing subscription whose keva charge is late (the owner, 2/12: never paused by the job) -
+    // the team checks Nedarim and pauses by hand only if she really stopped paying.
+    case "subscription_unpaid":
+      return ctx.profileId
+        ? { href: `/admin/members/${ctx.profileId}`, label: "לתיק שלה - לבדוק את התשלום" }
+        : { href: "/admin/payments", label: "למסך התשלומים" };
     case "subscription_cancel_requested":
     case "subscription_cancel_reverted":
       return ctx.profileId

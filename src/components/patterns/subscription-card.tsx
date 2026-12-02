@@ -98,6 +98,12 @@ export function SubscriptionCard({
                 <>
                   {" · "}הוראת הקבע הוקמה - <b>החיוב הראשון מתבצע בדקות הקרובות</b>, ואז יופיע כאן תאריך החידוש (בעוד חודש)
                 </>
+              ) : endedDate ? (
+                // The period ran out and the keva charge has not landed yet - she stays live (the owner, 2/12:
+                // ״צריך שלא יהיה תקופה מושהית אם לא ביטלה דרך המערכת״); say so instead of a renewal date in the past.
+                <>
+                  {" · "}התקופה האחרונה נגמרה ב-<b>{endedDate}</b> - החיוב החודשי הבא בדרך, המנוי נשאר פעיל
+                </>
               ) : (
                 endDate && (
                   <>
