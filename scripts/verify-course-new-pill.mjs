@@ -26,7 +26,7 @@ if (await fold.isVisible().catch(() => false)) { await fold.click(); await page.
 const pills = await page.locator('[data-testid="course-new-pill"]').count();
 ok(pills >= 7, `״חדש״ pills on the library cards: ${pills} (expected 7: codes 5, 8, 10, 15, 16, 17, 18)`);
 // the new ones lead: the first `pills` cards in the catalogue grid all carry the pill
-const cards = page.locator("div.grid > div");
+const cards = page.locator("div.grid", { has: page.locator('[data-testid="course-new-pill"]') }).first().locator("> div");
 const firstWithout = await (async () => { const n = await cards.count(); for (let i = 0; i < Math.min(n, pills); i++) if ((await cards.nth(i).locator('[data-testid="course-new-pill"]').count()) === 0) return i; return -1; })();
 ok(firstWithout === -1, `the first ${pills} cards are the new ones (first card without a pill: ${firstWithout === -1 ? "none" : firstWithout})`);
 const animated = await page.locator('[data-testid="course-new-pill"]').first().evaluate((el) => getComputedStyle(el).animationName);
