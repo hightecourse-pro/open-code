@@ -2,12 +2,30 @@
 // page, the server actions and the client component. No Supabase, no hebcal, no fetch: safe in the browser.
 import { ISRAEL_TZ } from "@/lib/utils";
 
-export type CalView = "day" | "week" | "month";
+export type CalView = "day" | "week" | "month" | "list";
 export const VIEWS: { key: CalView; label: string }[] = [
   { key: "day", label: "יום" },
   { key: "week", label: "שבוע" },
   { key: "month", label: "חודש" },
+  { key: "list", label: "רשימה" },
 ];
+/** The list view: meetings that already took place (newest first) or the ones ahead. */
+export type ListWhen = "past" | "upcoming";
+
+/** An action item of a meeting - a row of the team's task list (admin_tasks) linked to the meeting. */
+export interface TaskRow {
+  id: string;
+  title: string;
+  assignee_id: string | null;
+  status: string;
+  done_at: string | null;
+  meeting_id: string | null;
+  created_at: string;
+}
+export interface TeamMember {
+  id: string;
+  full_name: string;
+}
 
 export interface MeetingRow {
   id: string;
@@ -19,6 +37,8 @@ export interface MeetingRow {
   with_whom: string | null;
   notes: string | null;
   link: string | null;
+  /** What was said and decided - written after the meeting. */
+  summary: string | null;
   /** Lets the client keep its own fresher copy of a row over a stale server render. */
   updated_at: string;
 }
@@ -127,6 +147,7 @@ export function rangeFor(view: CalView, d: string): { from: string; to: string }
 }
 export function shiftDate(view: CalView, d: string, dir: 1 | -1): string {
   if (view === "month") return addMonths(d, dir);
+  if (view === "list") return d;
   return addDays(d, view === "week" ? 7 * dir : dir);
 }
 

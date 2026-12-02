@@ -3,8 +3,8 @@
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, useTransition, type FormEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Car, ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, Trash2, Video, X } from "lucide-react";
-import { Alert, Button, Checkbox, Field, Input, Textarea } from "@/components/ui";
+import { Car, Check, ChevronLeft, ChevronRight, ExternalLink, ListChecks, MapPin, Pencil, Plus, Search, Trash2, Video, X } from "lucide-react";
+import { Alert, Button, Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
 import { cn, fmtIsraelTime } from "@/lib/utils";
 import {
   VIEWS,
@@ -25,11 +25,14 @@ import {
   type HolidayKind,
   type LegPair,
   type LegVerdict,
+  type ListWhen,
   type MeetingRow,
   type SessionItem,
+  type TaskRow,
+  type TeamMember,
   type TravelLeg,
 } from "@/lib/calendar/shared";
-import { deleteMeeting, saveMeeting, travelLegs } from "./actions";
+import { addMeetingTask, deleteMeeting, deleteMeetingTask, saveMeeting, saveMeetingSummary, setMeetingTaskDone, travelLegs } from "./actions";
 
 const WEEKDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 /** One pixel a minute - an hour is 60px tall. */
@@ -73,6 +76,8 @@ interface DayLeg {
   leg: TravelLeg;
 }
 type Dialog = { id?: string; ymd: string; start: string } | null;
+type TasksOf = (meetingId: string) => TaskRow[];
+type OnTask = (id: string, row: TaskRow | null) => void;
 
 interface Block {
   key: string;
@@ -144,28 +149,37 @@ function useNowMinute(): number | null {
 
 export function CalendarView({
   view,
+  when,
   d,
   today,
   days,
   hebLabel,
+  hebByDay,
   meetings,
   sessions,
+  tasks,
+  team,
   provider,
 }: {
   view: CalView;
+  when: ListWhen;
   d: string;
   today: string;
   days: DayInfo[];
   hebLabel: string;
+  hebByDay: Record<string, string>;
   meetings: MeetingRow[];
   sessions: SessionItem[];
+  tasks: TaskRow[];
+  team: TeamMember[];
   provider: "google" | "osm";
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [legs, setLegs] = useState<Record<string, TravelLeg>>({});
   const nowMin = useNowMinute();
-  const go = (v: CalView, day: string) => router.push(`/admin/calendar?view=${v}&d=${day}`);
+  const go = (v: CalView, day: string, w: ListWhen = when) =>
+    router.push(v === "list" ? `/admin/calendar?view=list&when=${w}` : `/admin/calendar?view=${v}&d=${day}`);
 
   // What she just saved or deleted, applied over the server's list: the router's refresh after a save has been
   // seen replaying a stale tree for a while (staleTimes), and her own edit must never flip back. A newer
@@ -183,13 +197,27 @@ export function CalendarView({
     }
     return [...map.values()].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   }, [meetings, overrides]);
+  const onMeetingSaved = (m: MeetingRow) => setOverrides((o) => ({ ...o, [m.id]: m }));
+
+  // The action items, the same way (her own change wins while the page is open).
+  const [taskOverrides, setTaskOverrides] = useState<Record<string, TaskRow | null>>({});
+  const allTasks = useMemo(() => {
+    const map = new Map(tasks.map((t) => [t.id, t] as const));
+    for (const [id, row] of Object.entries(taskOverrides)) {
+      if (row === null) map.delete(id);
+      else map.set(id, row);
+    }
+    return [...map.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  }, [tasks, taskOverrides]);
+  const onTask: OnTask = (id, row) => setTaskOverrides((o) => ({ ...o, [id]: row }));
+  const tasksOf: TasksOf = (meetingId) => allTasks.filter((t) => t.meeting_id === meetingId);
 
   // --- the travel check: which pairs, then ask the server (it caches; it says `more` when it ran out of time)
   const pairs = useMemo(() => legPairs(all), [all]);
   const legDays = useMemo(() => [...new Set(pairs.map((p) => p.ymd))].join(","), [pairs]);
   const legSig = pairs.map((p) => `${p.from.id}@${p.from.ends_at}@${p.from.address}>${p.to.id}@${p.to.starts_at}@${p.to.address}`).join("|");
   useEffect(() => {
-    if (!legDays) return;
+    if (!legDays || view === "list") return;
     let cancelled = false;
     (async () => {
       for (let round = 0; round < 6; round++) {
@@ -204,7 +232,7 @@ export function CalendarView({
     return () => {
       cancelled = true;
     };
-  }, [legDays, legSig]);
+  }, [legDays, legSig, view]);
 
   const byDay = useMemo(() => {
     const map = new Map<string, DayEntry>();
@@ -246,32 +274,62 @@ export function CalendarView({
   const editing = dialog?.id ? (all.find((m) => m.id === dialog.id) ?? null) : null;
 
   const rangeLabel =
-    view === "month"
-      ? civil(d, { month: "long", year: "numeric" })
-      : view === "week" && days.length === 7
-        ? `${dm(days[0].ymd)} - ${dm(days[6].ymd)}.${days[6].ymd.slice(0, 4)}`
-        : civil(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    view === "list"
+      ? "רשימת הפגישות"
+      : view === "month"
+        ? civil(d, { month: "long", year: "numeric" })
+        : view === "week" && days.length === 7
+          ? `${dm(days[0].ymd)} - ${dm(days[6].ymd)}.${days[6].ymd.slice(0, 4)}`
+          : civil(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const subLabel = view === "list" ? `${when === "past" ? "שהתקיימו" : "הקרובות"} · ${all.length}${all.length === 400 ? "+" : ""}` : hebLabel;
 
   return (
     <div className="flex flex-col gap-4">
       {/* toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
-          <Button variant="secondary" size="sm" data-testid="cal-prev" aria-label="הקודם" onClick={() => go(view, shiftDate(view, d, -1))}>
-            <ChevronRight size={16} />
-          </Button>
-          <Button variant="secondary" size="sm" data-testid="cal-today" onClick={() => go(view, today)}>
-            היום
-          </Button>
-          <Button variant="secondary" size="sm" data-testid="cal-next" aria-label="הבא" onClick={() => go(view, shiftDate(view, d, 1))}>
-            <ChevronLeft size={16} />
-          </Button>
+          {view === "list" ? (
+            <div className="inline-flex rounded-full border border-ink-200 bg-white p-0.5">
+              {(
+                [
+                  ["past", "התקיימו"],
+                  ["upcoming", "קרובות"],
+                ] as [ListWhen, string][]
+              ).map(([w, label]) => (
+                <button
+                  key={w}
+                  type="button"
+                  data-testid={`cal-when-${w}`}
+                  aria-pressed={when === w}
+                  onClick={() => go("list", d, w)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-[13px] font-semibold transition-colors",
+                    when === w ? "bg-ink-900 text-white" : "text-ink-700 hover:bg-ink-100"
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <>
+              <Button variant="secondary" size="sm" data-testid="cal-prev" aria-label="הקודם" onClick={() => go(view, shiftDate(view, d, -1))}>
+                <ChevronRight size={16} />
+              </Button>
+              <Button variant="secondary" size="sm" data-testid="cal-today" onClick={() => go(view, today)}>
+                היום
+              </Button>
+              <Button variant="secondary" size="sm" data-testid="cal-next" aria-label="הבא" onClick={() => go(view, shiftDate(view, d, 1))}>
+                <ChevronLeft size={16} />
+              </Button>
+            </>
+          )}
           <div className="ms-2">
             <div data-testid="cal-range" className="font-display text-[18px] font-black leading-tight text-ink-1000">
               {rangeLabel}
             </div>
             <div data-testid="cal-heb-range" className="text-[12.5px] text-ink-500">
-              {hebLabel}
+              {subLabel}
             </div>
           </div>
         </div>
@@ -293,7 +351,7 @@ export function CalendarView({
               </button>
             ))}
           </div>
-          <Button size="sm" data-testid="cal-new" onClick={() => newAt(d, "10:00")}>
+          <Button size="sm" data-testid="cal-new" onClick={() => newAt(view === "list" ? today : d, "10:00")}>
             <Plus size={14} /> פגישה חדשה
           </Button>
         </div>
@@ -312,10 +370,23 @@ export function CalendarView({
             day={days[0]}
             entry={byDay.get(days[0].ymd) ?? { meetings: [], allDay: [], sessions: [] }}
             legs={dayLegs(days[0].ymd)}
+            tasksOf={tasksOf}
             onNew={newAt}
             onOpen={openMeeting}
           />
         </div>
+      )}
+      {view === "list" && (
+        <ListView
+          when={when}
+          meetings={all}
+          hebByDay={hebByDay}
+          tasksOf={tasksOf}
+          team={team}
+          onOpen={openMeeting}
+          onMeetingSaved={onMeetingSaved}
+          onTask={onTask}
+        />
       )}
 
       <p data-testid="cal-provider" className="text-[12px] text-ink-500">
@@ -330,9 +401,12 @@ export function CalendarView({
           key={dialog.id ?? `${dialog.ymd}T${dialog.start}`}
           dialog={dialog}
           meeting={editing}
+          tasks={editing ? tasksOf(editing.id) : []}
+          team={team}
+          onTask={onTask}
           onClose={() => setDialog(null)}
           onSaved={(m) => {
-            setOverrides((o) => ({ ...o, [m.id]: m }));
+            onMeetingSaved(m);
             setDialog(null);
             router.refresh();
           }}
@@ -685,12 +759,14 @@ function DayAgenda({
   day,
   entry,
   legs,
+  tasksOf,
   onNew,
   onOpen,
 }: {
   day: DayInfo;
   entry: DayEntry;
   legs: DayLeg[];
+  tasksOf: TasksOf;
   onNew: (ymd: string, start: string) => void;
   onOpen: (m: MeetingRow) => void;
 }) {
@@ -738,6 +814,13 @@ function DayAgenda({
                 </div>
               )}
               {it.m.notes && <div className="mt-1 whitespace-pre-wrap text-[12px] text-ink-500">{it.m.notes}</div>}
+              {it.m.summary && (
+                <div className="mt-1 text-[12px] text-ink-700">
+                  <span className="font-bold">סיכום: </span>
+                  {it.m.summary.length > 160 ? it.m.summary.slice(0, 160) + "…" : it.m.summary}
+                </div>
+              )}
+              <AgendaTaskCount tasks={tasksOf(it.m.id)} />
             </button>
             {it.m.link && (
               <a href={it.m.link} target="_blank" rel="noreferrer" className="-mt-2 inline-flex items-center gap-1 text-[12px] text-brand-purple">
@@ -785,15 +868,278 @@ function DayAgenda({
   );
 }
 
+function AgendaTaskCount({ tasks }: { tasks: TaskRow[] }) {
+  if (!tasks.length) return null;
+  const open = tasks.filter((t) => t.status !== "done").length;
+  return (
+    <div className="mt-1 inline-flex items-center gap-1 text-[11.5px] text-ink-500">
+      <ListChecks size={12} />
+      {tasks.length} משימות{open ? ` · ${open} פתוחות` : " · הכול בוצע"}
+    </div>
+  );
+}
+
+/* ---------- the list: every meeting that took place, in order, with its summary and action items ---------- */
+
+function ListView({
+  when,
+  meetings,
+  hebByDay,
+  tasksOf,
+  team,
+  onOpen,
+  onMeetingSaved,
+  onTask,
+}: {
+  when: ListWhen;
+  meetings: MeetingRow[];
+  hebByDay: Record<string, string>;
+  tasksOf: TasksOf;
+  team: TeamMember[];
+  onOpen: (m: MeetingRow) => void;
+  onMeetingSaved: (m: MeetingRow) => void;
+  onTask: OnTask;
+}) {
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const ordered = when === "past" ? [...meetings].reverse() : meetings;
+  const shown = needle
+    ? ordered.filter((m) => [m.title, m.with_whom, m.address, m.summary, m.notes].filter(Boolean).join(" ").toLowerCase().includes(needle))
+    : ordered;
+  const groups: { ymd: string; items: MeetingRow[] }[] = [];
+  for (const m of shown) {
+    const ymd = ymdOf(m.starts_at);
+    const last = groups[groups.length - 1];
+    if (last && last.ymd === ymd) last.items.push(m);
+    else groups.push({ ymd, items: [m] });
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="relative max-w-md">
+        <Search size={15} className="pointer-events-none absolute top-1/2 start-3 -translate-y-1/2 text-ink-400" />
+        <Input
+          data-testid="cal-search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="חיפוש בפגישות - כותרת, עם מי, כתובת, סיכום…"
+          className="ps-9"
+          aria-label="חיפוש בפגישות"
+        />
+      </div>
+      {shown.length === 0 && (
+        <p className="text-[13.5px] text-ink-500" data-testid="cal-list-empty">
+          {needle ? "אין פגישות שמתאימות לחיפוש." : when === "past" ? "עדיין אין פגישות שהתקיימו." : "אין פגישות קרובות ביומן."}
+        </p>
+      )}
+      {groups.map((g) => (
+        <section key={g.ymd} className="flex flex-col gap-2">
+          <h2 data-testid={`cal-list-day-${g.ymd}`} className="flex flex-wrap items-baseline gap-2 border-b border-ink-200 pb-1">
+            <span className="font-display text-[16px] font-black text-ink-1000">{civil(g.ymd, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+            <span className="text-[12.5px] text-ink-500">{hebByDay[g.ymd] ?? ""}</span>
+          </h2>
+          {g.items.map((m) => (
+            <article key={m.id} data-testid={`cal-list-${m.id}`} className="flex flex-col gap-2.5 rounded-[14px] border border-ink-200 bg-white p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[12px] text-ink-500">
+                    {m.all_day ? "כל היום" : `${fmtIsraelTime(m.starts_at)} – ${fmtIsraelTime(m.ends_at)}`}
+                    {m.with_whom && ` · עם ${m.with_whom}`}
+                  </div>
+                  <h3 className="font-display text-[17px] font-black text-ink-1000">{m.title}</h3>
+                  {m.address && (
+                    <div className="flex items-center gap-1 text-[12.5px] text-ink-700">
+                      <MapPin size={12} className="shrink-0" />
+                      {m.address}
+                    </div>
+                  )}
+                  {m.notes && <div className="mt-0.5 whitespace-pre-wrap text-[12px] text-ink-500">{m.notes}</div>}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {m.link && (
+                    <a href={m.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12px] text-brand-purple">
+                      <ExternalLink size={11} />
+                      קישור
+                    </a>
+                  )}
+                  <Button size="sm" variant="ghost" onClick={() => onOpen(m)}>
+                    <Pencil size={13} /> עריכה
+                  </Button>
+                </div>
+              </div>
+              <SummaryBlock key={m.updated_at} meeting={m} onSaved={onMeetingSaved} />
+              <MeetingTasks meeting={m} tasks={tasksOf(m.id)} team={team} onTask={onTask} />
+            </article>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function SummaryBlock({ meeting, onSaved }: { meeting: MeetingRow; onSaved: (m: MeetingRow) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(meeting.summary ?? "");
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const save = () =>
+    start(async () => {
+      const r = await saveMeetingSummary(meeting.id, text);
+      if (r.error || !r.meeting) setError(r.error ?? "לא הצלחנו לשמור את הסיכום. נסי שוב.");
+      else {
+        onSaved(r.meeting);
+        setEditing(false);
+      }
+    });
+  if (editing) {
+    return (
+      <div className="flex flex-col gap-2" data-testid={`cal-summary-edit-${meeting.id}`}>
+        <Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="מה דובר, מה סוכם, מה הוחלט…" autoFocus />
+        {error && <Alert variant="danger">{error}</Alert>}
+        <div className="flex gap-2">
+          <Button size="sm" onClick={save} disabled={pending} data-testid={`cal-summary-save-${meeting.id}`}>
+            {pending ? "שומרת…" : "שמירת הסיכום"}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setEditing(false);
+              setText(meeting.summary ?? "");
+            }}
+          >
+            ביטול
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-md bg-ink-50 px-3 py-2" data-testid={`cal-summary-${meeting.id}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11.5px] font-bold text-ink-500">סיכום הפגישה</span>
+        <button type="button" onClick={() => setEditing(true)} className="text-[12px] font-semibold text-brand-purple hover:underline">
+          {meeting.summary ? "עריכת הסיכום" : "כתיבת סיכום"}
+        </button>
+      </div>
+      {meeting.summary ? (
+        <p className="mt-1 whitespace-pre-wrap text-[13px] text-ink-900">{meeting.summary}</p>
+      ) : (
+        <p className="mt-1 text-[12.5px] text-ink-400">אין סיכום עדיין.</p>
+      )}
+    </div>
+  );
+}
+
+/** The meeting's action items - rows of the team's task list, linked to the meeting. Lives in the list and in the dialog. */
+function MeetingTasks({ meeting, tasks, team, onTask }: { meeting: MeetingRow; tasks: TaskRow[]; team: TeamMember[]; onTask: OnTask }) {
+  const [title, setTitle] = useState("");
+  const [assignee, setAssignee] = useState("");
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const teamName = (id: string) => team.find((t) => t.id === id)?.full_name ?? "חברת צוות";
+  const add = () => {
+    const t = title.trim();
+    if (!t) return;
+    start(async () => {
+      const r = await addMeetingTask(meeting.id, t, assignee || null);
+      if (r.error || !r.task) setError(r.error ?? "לא הצלחנו להוסיף את המשימה. נסי שוב.");
+      else {
+        onTask(r.task.id, r.task);
+        setTitle("");
+        setError(null);
+      }
+    });
+  };
+  const toggle = (task: TaskRow) =>
+    start(async () => {
+      const r = await setMeetingTaskDone(task.id, task.status !== "done");
+      if (r.task) onTask(r.task.id, r.task);
+      else if (r.error) setError(r.error);
+    });
+  const remove = (task: TaskRow) => {
+    if (!confirm(`למחוק את המשימה ״${task.title}״?`)) return;
+    start(async () => {
+      const r = await deleteMeetingTask(task.id);
+      if (r.error) setError(r.error);
+      else onTask(task.id, null);
+    });
+  };
+  const open = tasks.filter((t) => t.status !== "done");
+  const done = tasks.filter((t) => t.status === "done");
+  return (
+    <div data-testid={`cal-tasks-${meeting.id}`} className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-ink-500">
+        <ListChecks size={13} /> משימות מהפגישה (Action items){tasks.length ? ` · ${open.length} פתוחות מתוך ${tasks.length}` : ""}
+      </div>
+      {[...open, ...done].map((t) => (
+        <div key={t.id} data-testid={`cal-task-${t.id}`} data-status={t.status} className="flex items-center gap-2 text-[13px]">
+          <button
+            type="button"
+            aria-label={t.status === "done" ? "לפתוח מחדש" : "סימון כבוצעה"}
+            onClick={() => toggle(t)}
+            disabled={pending}
+            className={cn(
+              "inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-[1.5px]",
+              t.status === "done" ? "border-brand-pink-deep bg-brand-pink-deep text-white" : "border-ink-400 bg-white"
+            )}
+          >
+            {t.status === "done" && <Check size={12} />}
+          </button>
+          <span className={cn("min-w-0 flex-1", t.status === "done" && "text-ink-500 line-through")}>{t.title}</span>
+          <span className="text-[11px] text-ink-400">{t.assignee_id ? teamName(t.assignee_id) : "ללא שיוך"}</span>
+          <button type="button" aria-label="מחיקת המשימה" onClick={() => remove(t)} disabled={pending} className="text-ink-400 hover:text-danger">
+            <X size={13} />
+          </button>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+          placeholder="משימה חדשה מהפגישה…"
+          className="min-w-[180px] flex-1"
+          aria-label="משימה חדשה"
+          data-testid={`cal-task-new-${meeting.id}`}
+        />
+        <Select value={assignee} onChange={(e) => setAssignee(e.target.value)} className="w-44" aria-label="אחראית">
+          <option value="">ללא שיוך</option>
+          {team.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.full_name}
+            </option>
+          ))}
+        </Select>
+        <Button type="button" size="sm" variant="secondary" onClick={add} disabled={pending || !title.trim()} data-testid={`cal-task-add-${meeting.id}`}>
+          הוספה
+        </Button>
+      </div>
+      {error && <Alert variant="danger">{error}</Alert>}
+      {tasks.length > 0 && <p className="text-[11px] text-ink-400">המשימות האלה מופיעות גם ב״משימות״ של הצוות, עם האחראית והסימון ״בוצע״.</p>}
+    </div>
+  );
+}
+
 function MeetingDialog({
   dialog,
   meeting,
+  tasks,
+  team,
+  onTask,
   onClose,
   onSaved,
   onDeleted,
 }: {
   dialog: NonNullable<Dialog>;
   meeting: MeetingRow | null;
+  tasks: TaskRow[];
+  team: TeamMember[];
+  onTask: OnTask;
   onClose: () => void;
   onSaved: (m: MeetingRow) => void;
   onDeleted: (id: string) => void;
@@ -801,6 +1147,14 @@ function MeetingDialog({
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [allDay, setAllDay] = useState(meeting?.all_day ?? false);
+  // Escape closes, like clicking outside.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const init = meeting
     ? { date: ymdOf(meeting.starts_at), start: hhmm(minutesOfDay(meeting.starts_at)), end: hhmm(minutesOfDay(meeting.ends_at)) }
     : { date: dialog.ymd, start: dialog.start, end: hhmm(toMinutes(dialog.start) + 60) };
@@ -863,9 +1217,19 @@ function MeetingDialog({
         <Field label="קישור (Zoom / מסמך)" htmlFor="m-link">
           <Input id="m-link" name="link" dir="ltr" defaultValue={meeting?.link ?? ""} placeholder="https://…" />
         </Field>
-        <Field label="הערות" htmlFor="m-notes">
-          <Textarea id="m-notes" name="notes" rows={3} defaultValue={meeting?.notes ?? ""} />
+        <Field label="הערות (לפני הפגישה)" htmlFor="m-notes">
+          <Textarea id="m-notes" name="notes" rows={2} defaultValue={meeting?.notes ?? ""} />
         </Field>
+        <Field label="סיכום הפגישה (אחרי)" htmlFor="m-summary">
+          <Textarea id="m-summary" name="summary" rows={4} defaultValue={meeting?.summary ?? ""} placeholder="מה דובר, מה סוכם, מה הוחלט…" />
+        </Field>
+        {meeting ? (
+          <div className="rounded-md border border-ink-200 px-3 py-2">
+            <MeetingTasks meeting={meeting} tasks={tasks} team={team} onTask={onTask} />
+          </div>
+        ) : (
+          <p className="text-[11.5px] text-ink-400">משימות (Action items) אפשר להוסיף אחרי שהפגישה נשמרת - בעריכה שלה או ב״רשימה״.</p>
+        )}
         <div className="flex items-center justify-between gap-2 pt-1">
           <div className="flex gap-2">
             <Button type="submit" disabled={pending} data-testid="cal-save">

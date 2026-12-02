@@ -86,6 +86,11 @@ export function dayInfos(from: string, to: string): DayInfo[] {
   return out;
 }
 
+/** ״כ״ב כסלו תשפ״ז״ - the full Hebrew date of one civil day (the list view). */
+export function hebDateOf(ymd: string): string {
+  return hdOf(ymd).renderGematriya(true);
+}
+
 /** ״כסלו תשפ״ז״ / ״כסלו - טבת תשפ״ז״ for the range a view shows. */
 export function hebRangeLabel(days: DayInfo[]): string {
   const a = days[0];

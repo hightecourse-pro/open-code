@@ -2,7 +2,7 @@
 
 import { useActionState, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, ExternalLink, Zap } from "lucide-react";
+import { CalendarDays, Check, ExternalLink, Zap } from "lucide-react";
 import { Alert, Button, Field, Input, Textarea } from "@/components/ui";
 import { cn, timeAgo } from "@/lib/utils";
 import { addTask, deleteTask, setTaskDone, updateTaskRule, type TaskFormState } from "./tasks-actions";
@@ -180,6 +180,11 @@ export function TasksBoard({
                 {t.source === "trigger" && (
                   <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-tint-purple text-brand-purple px-1.5 py-0.5 rounded-full">
                     <Zap size={9} /> אוטומטית
+                  </span>
+                )}
+                {t.source === "meeting" && (
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-tint-pink text-brand-pink-deep px-1.5 py-0.5 rounded-full">
+                    <CalendarDays size={9} /> מפגישה
                   </span>
                 )}
                 {t.link && (

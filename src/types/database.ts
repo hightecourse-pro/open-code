@@ -502,6 +502,7 @@ export interface Database {
           with_whom: string | null;
           notes: string | null;
           link: string | null;
+          summary: string | null;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -516,6 +517,7 @@ export interface Database {
           with_whom?: string | null;
           notes?: string | null;
           link?: string | null;
+          summary?: string | null;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -540,6 +542,7 @@ export interface Database {
           status: string;
           source: string;
           trigger_key: string | null;
+          meeting_id: string | null;
           created_by: string | null;
           created_at: string;
           done_at: string | null;
@@ -554,6 +557,7 @@ export interface Database {
           status?: string;
           source?: string;
           trigger_key?: string | null;
+          meeting_id?: string | null;
           created_by?: string | null;
           created_at?: string;
           done_at?: string | null;
