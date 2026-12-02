@@ -5,7 +5,7 @@
 import { chromium } from "@playwright/test";
 const BASE = process.env.SANITY_BASE ?? "https://open-code-psi.vercel.app";
 const MEMBER = { email: "sub.test@opencode.test", password: process.env.SANITY_MEMBER_PASSWORD ?? "Vrfy-2026!kQ83zW" };
-const EXPECT_TITLES = ["Vibe Coding - פיתוח מקצה לקצה באמצעות כלי AI", "Cloud Data & AI Agents for BI Developers", "מיומנויות רכות בעולם העבודה החדש", "Advanced GenAI & Agentic AI for Developers"];
+const EXPECT_TITLES = ["Vibe Coding - פיתוח מקצה לקצה באמצעות כלי AI", "Cloud Data & AI Agents for BI Developers", "UX מתקדם למעצבים מנוסים בעידן ה-AI", "Advanced GenAI & Agentic AI for Developers"];
 let fails = 0; const ok = (c, msg) => { console.log(`${c ? "✅" : "❌"} ${msg}`); if (!c) fails++; };
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 1400 } });
@@ -24,14 +24,14 @@ await page.waitForLoadState("networkidle");
 const fold = page.locator("text=כל הקורסים בספרייה").first();
 if (await fold.isVisible().catch(() => false)) { await fold.click(); await page.waitForTimeout(400); }
 const pills = await page.locator('[data-testid="course-new-pill"]').count();
-ok(pills >= 7, `״חדש״ pills on the library cards: ${pills} (expected 7: codes 8, 16, 17, 18, 19, 20, 21)`);
+ok(pills >= 6, `״חדש״ strips on the library cards: ${pills} (expected 6: codes 8, 16, 17, 19, 20, 21)`);
 // the new ones lead: the first `pills` cards in the catalogue grid all carry the pill
 // the catalogue grid = the nearest grid ancestor of a pill (an outer layout grid would match `has` too)
 const cards = page.locator('[data-testid="course-new-pill"]').first().locator('xpath=ancestor::div[contains(@class,"grid")][1]').locator("> div");
 const firstWithout = await (async () => { const n = await cards.count(); for (let i = 0; i < Math.min(n, pills); i++) if ((await cards.nth(i).locator('[data-testid="course-new-pill"]').count()) === 0) return i; return -1; })();
 ok(firstWithout === -1, `the first ${pills} cards are the new ones (first card without a pill: ${firstWithout === -1 ? "none" : firstWithout})`);
 const animated = await page.locator('[data-testid="course-new-pill"]').first().evaluate((el) => getComputedStyle(el).animationName);
-ok(animated === "oc-new-pill", `pill animation running: ${animated}`);
+ok(animated === "oc-new-strip", `strip animation running: ${animated}`);
 for (const t of EXPECT_TITLES) ok(await page.locator(`text=${t}`).first().isVisible().catch(() => false), `card: ${t}`);
 // open the first new card's syllabus and look for a ״חדש״ unit tag
 const firstPill = page.locator('[data-testid="course-new-pill"]').first();

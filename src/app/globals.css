@@ -338,11 +338,17 @@
   .bg-celebrate           { background: var(--gradient-celebrate); }
 }
 
-/* ״חדש״ pill on a library course card (the owner, 2/12: ״בולט יותר עם הנפשה״):
-   a pulsing glow that breathes but never jumps; the utility adds motion-reduce. */
-@keyframes oc-new-pill {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(224, 65, 141, 0.55), 0 8px 24px rgba(224, 65, 141, 0.32); }
-  50% { transform: scale(1.07); box-shadow: 0 0 0 9px rgba(224, 65, 141, 0), 0 8px 24px rgba(224, 65, 141, 0.32); }
+/* ״חדש״ on a library course card (the owner, 2/12: a pink pill on the pink
+   cover ״נבלע ולא בולט״) - an amber strip across the top of the card, outside
+   the gradient, with a light sweep, and an amber glow around the whole card.
+   The utilities add motion-reduce. */
+@keyframes oc-new-strip {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes oc-new-card {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 196, 61, 0.0), 0 6px 18px rgba(255, 196, 61, 0.25); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 196, 61, 0.45), 0 6px 22px rgba(255, 196, 61, 0.45); }
 }
 @keyframes oc-new-spark {
   0%, 100% { transform: rotate(0deg) scale(1); }

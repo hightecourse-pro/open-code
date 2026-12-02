@@ -175,30 +175,5 @@
       108
     ],
     "materials": []
-  },
-  {
-    "code": 18,
-    "name": "מיומנויות רכות בעולם העבודה החדש",
-    "year": 2026,
-    "courseTitle": "מיומנויות רכות בעולם העבודה החדש",
-    "category": "מיומנויות רכות",
-    "sourceFolder": "מיומנויות רכות בעולם העבודה החדש",
-    "videos": [
-      "https://drive.google.com/file/d/1FjyUIxtrLFl8Xb7TP7inOOjIzECYo0Og/view?usp=drive_link",
-      "https://drive.google.com/file/d/11pH8cqMlBQMhZchYJqIhSrWisYijNL_N/view?usp=drive_link",
-      "https://drive.google.com/file/d/1T0eAdlQ54A-uRBS7ef2MFXcN9wHOVnjF/view?usp=drive_link",
-      "https://drive.google.com/file/d/1mzVUqQSvBB2PAkt8dO1d-GwzzTvySu6J/view?usp=drive_link",
-      "https://drive.google.com/file/d/1AMJAn2zlrN5pEscHeWb0sMwmf1jz5WCg/view?usp=drive_link",
-      "https://drive.google.com/file/d/1hjlbqrpfmwr25TrATSIMPQ69qGvJ4MQe/view?usp=drive_link"
-    ],
-    "minutes": [
-      61,
-      105,
-      85,
-      86,
-      49,
-      54
-    ],
-    "materials": []
   }
 ]

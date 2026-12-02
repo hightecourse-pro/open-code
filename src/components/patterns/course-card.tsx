@@ -92,28 +92,32 @@ export function CourseCard({
         "bg-white border rounded-[18px] overflow-hidden h-full flex flex-col transition-[transform,box-shadow] duration-[220ms]",
         isActive
           ? "border-brand-pink-deep shadow-glow-pink"
-          : gifted
-            ? "border-[#F3C6DD]"
-            : "border-ink-200",
+          : isNew
+            ? "border-[#FFC43D] animate-[oc-new-card_2.4s_ease-in-out_infinite] motion-reduce:animate-none"
+            : gifted
+              ? "border-[#F3C6DD]"
+              : "border-ink-200",
         locked && !gifted && !swapReady ? "opacity-70" : "hover:-translate-y-0.5 hover:shadow-md"
       )}
     >
+      {isNew && (
+        // ״חדש״ (the owner, 2/12): a full-width amber strip ABOVE the cover, so
+        // it cannot be swallowed by the pink/purple gradient - with a light
+        // sweep and a twinkling spark; the card itself glows amber (above).
+        <div
+          data-testid="course-new-pill"
+          className="shrink-0 flex items-center justify-center gap-1.5 bg-[linear-gradient(110deg,#FFC43D_0%,#FFC43D_42%,#FFF1C2_50%,#FFC43D_58%,#FFC43D_100%)] bg-[length:200%_100%] text-ink-1000 text-[13px] font-display font-black py-1.5 px-3 animate-[oc-new-strip_2.6s_linear_infinite] motion-reduce:animate-none"
+        >
+          <Sparkles size={14} className="animate-[oc-new-spark_1.6s_ease-in-out_infinite] motion-reduce:animate-none" />
+          חדש בספרייה
+          <Sparkles size={14} className="animate-[oc-new-spark_1.6s_ease-in-out_infinite] motion-reduce:animate-none" />
+        </div>
+      )}
       {/* The course NAME on the cover - a lone letter said nothing (PM). */}
       <div className={cn("h-[104px] shrink-0 relative flex items-center justify-center px-4 text-center", cover)}>
         <span className="text-white font-display font-black text-[19px] leading-snug line-clamp-2 drop-shadow-sm">
           {course.title}
         </span>
-        {isNew && (
-          // ״חדש״ - a fresh recording cycle (the owner, 2/12: ״בולט יותר עם
-          // הנפשה״): a gradient pill with a breathing glow and a twinkling
-          // spark, in a corner so the title and the bottom strips stay untouched.
-          <span
-            data-testid="course-new-pill"
-            className="absolute top-2 start-2 inline-flex items-center gap-1 bg-brand-gradient text-white text-[12.5px] font-display font-black px-2.5 py-1 rounded-full ring-2 ring-white/90 shadow-glow-pink animate-[oc-new-pill_1.6s_ease-in-out_infinite] motion-reduce:animate-none"
-          >
-            <Sparkles size={12} className="animate-[oc-new-spark_1.6s_ease-in-out_infinite] motion-reduce:animate-none" /> חדש
-          </span>
-        )}
         {isActive && (
           <div className="absolute inset-x-0 bottom-0 bg-white/92 text-brand-pink-deep text-[12px] font-display font-bold py-1 text-center flex items-center justify-center gap-1">
             <CheckCircle2 size={13} /> הקורס שלך החודש
