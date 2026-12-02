@@ -114,8 +114,15 @@ export function CourseCard({
         </div>
       )}
       {/* The course NAME on the cover - a lone letter said nothing (PM). */}
-      <div className={cn("h-[104px] shrink-0 relative flex items-center justify-center px-4 text-center", cover)}>
-        <span className="text-white font-display font-black text-[19px] leading-snug line-clamp-2 drop-shadow-sm">
+      {/* Three lines, smaller for long names - the whole title must be readable
+          (the owner, 2/12: ״לא רואים את כל השם של הקורס״). */}
+      <div className={cn("h-[118px] shrink-0 relative flex items-center justify-center px-3 text-center", cover)}>
+        <span
+          className={cn(
+            "text-white font-display font-black leading-snug line-clamp-3 drop-shadow-sm",
+            course.title.length > 44 ? "text-[15px]" : course.title.length > 30 ? "text-[16.5px]" : "text-[19px]"
+          )}
+        >
           {course.title}
         </span>
         {isActive && (

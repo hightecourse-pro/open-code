@@ -164,9 +164,18 @@ export default async function CoursesPage() {
   // New cycles first (the owner, 2/12: ״החדשים צריכים להיות למעלה״): the
   // course whose newest fresh unit is the freshest leads; a stable sort keeps
   // everything else in its usual order.
-  const newestAt = (courseId: string) =>
-    Math.max(0, ...(unitsByCourse.get(courseId) ?? []).filter((u) => u.isNew).map((u) => new Date(u.createdAt).getTime()));
-  const ordered = [...(courses ?? [])].sort((a, b) => newestAt(b.id) - newestAt(a.id));
+  // A course without units (an external one, like AI לבדיקות ואוטומציה on
+  // atidcollege) is new by its own creation date.
+  const courseIsNew = (course: { id: string; created_at: string }) => {
+    const units = unitsByCourse.get(course.id) ?? [];
+    return units.length ? units.some((u) => u.isNew) : unitIsNew(course.created_at);
+  };
+  const newestAt = (course: { id: string; created_at: string }) => {
+    const units = unitsByCourse.get(course.id) ?? [];
+    if (!units.length) return unitIsNew(course.created_at) ? new Date(course.created_at).getTime() : 0;
+    return Math.max(0, ...units.filter((u) => u.isNew).map((u) => new Date(u.createdAt).getTime()));
+  };
+  const ordered = [...(courses ?? [])].sort((a, b) => newestAt(b) - newestAt(a));
   const courseCards = ordered.map((course) => {
     const units = unitsByCourse.get(course.id) ?? [];
     const years = [...new Set(units.map((u) => u.year).filter(Boolean))] as number[];
@@ -180,7 +189,7 @@ export default async function CoursesPage() {
         course={course}
         cycles={courseYears}
         syllabus={units.map((u) => ({ name: u.name, year: u.year, isNew: u.isNew }))}
-        isNew={units.some((u) => u.isNew)}
+        isNew={courseIsNew(course)}
         gifted={giftedIds.includes(course.id)}
         isActive={activeCourse?.id === course.id}
         locked={
