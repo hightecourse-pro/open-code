@@ -21,7 +21,10 @@ const parseEnv = (file) => Object.fromEntries(
 );
 const code = Number(arg("code")), title = arg("title"), category = arg("category") ?? null;
 const label = arg("label"), url = arg("url"), user = arg("user") ?? "", pass = arg("pass") ?? "";
-if (!code || !title || !label || !url) { console.error("usage: --code N --title T [--category C] --label L --url U [--user N --pass P] [--prod --i-know-this-is-production]"); process.exit(1); }
+// --title-only (the owner, 2.12: ״התכוונתי לכותרת - לא לתוכן״): the course row alone, a plain Drive course with no
+// content yet - the team adds links in /admin/content later; any login rows are removed.
+const TITLE_ONLY = process.argv.includes("--title-only");
+if (!code || !title || (!TITLE_ONLY && (!label || !url))) { console.error("usage: --code N --title T [--category C] (--title-only | --label L --url U [--user N --pass P]) [--prod --i-know-this-is-production]"); process.exit(1); }
 
 const PROD = process.argv.includes("--prod");
 let dbUrl, key, secret;
@@ -48,7 +51,7 @@ const encrypt = (plain) => { const iv = randomBytes(12); const c = createCipheri
 
 const db = createClient(dbUrl, key);
 let { data: course } = await db.from("courses").select("id, title").eq("code", code).maybeSingle();
-const fields = { title, code, category, access_kind: "external", lessons_count: 0, duration_hours: 0, cover_variant: ((code - 1) % 6) + 1, is_published: true };
+const fields = { title, code, category, access_kind: TITLE_ONLY ? "drive" : "external", lessons_count: 0, duration_hours: 0, cover_variant: ((code - 1) % 6) + 1, is_published: true };
 if (!course) {
   const { data, error } = await db.from("courses").insert(fields).select("id, title").single();
   if (error) throw new Error(`course insert: ${error.message}`);
@@ -60,6 +63,7 @@ if (!course) {
 }
 const { error: dErr } = await db.from("course_external_access").delete().eq("course_id", course.id);
 if (dErr) throw new Error(`clear access rows: ${dErr.message}`);
+if (TITLE_ONLY) { console.log("ok: title only - no login rows, no links (content comes later via /admin/content)"); process.exit(0); }
 const { error: iErr } = await db.from("course_external_access").insert({ course_id: course.id, label, url, username: user.trim() || null, password_enc: pass.trim() ? encrypt(pass.trim()) : null, sort_order: 0 });
 if (iErr) throw new Error(`access row: ${iErr.message}`);
 console.log(`ok: external access row ״${label}״ -> ${url} (user ${user ? "set" : "none"}, password ${pass ? "encrypted" : "none"})`);

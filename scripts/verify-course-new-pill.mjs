@@ -25,7 +25,7 @@ const fold = page.locator("text=כל הקורסים בספרייה").first();
 if (await fold.isVisible().catch(() => false)) { await fold.click(); await page.waitForTimeout(400); }
 const pills = await page.locator('[data-testid="course-new-pill"]').count();
 ok(pills >= 7, `״חדש״ strips on the library cards: ${pills} (expected 7: codes 8, 16, 17, 19, 20, 21, 22)`);
-ok(await page.locator("text=באתר חיצוני, עם פרטי כניסה").first().isVisible().catch(() => false), "the external testing course shows ״באתר חיצוני, עם פרטי כניסה״");
+ok(await page.locator("text=AI מתקדם לבדיקות ואוטומציה").first().isVisible().catch(() => false), "card: AI מתקדם לבדיקות ואוטומציה (title only)");
 // every cover title is fully visible (no clamping) - the owner, 2/12
 const clipped = await page.locator("span.line-clamp-3").evaluateAll((els) => els.filter((el) => el.scrollHeight > el.clientHeight + 2).map((el) => el.textContent));
 ok(clipped.length === 0, `cover titles clipped: ${clipped.length}${clipped.length ? " (" + clipped.join(" | ") + ")" : ""}`);
