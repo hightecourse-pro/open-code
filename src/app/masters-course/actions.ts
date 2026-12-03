@@ -6,6 +6,8 @@ import { pendingCancelDate } from "@/lib/payments/course-lock";
 import { sendEmail } from "@/lib/email/send";
 import { courseRegistrationEmail } from "@/lib/email/templates";
 import {
+  COURSE_CLOSED_LINE,
+  COURSE_CLOSED_TITLE,
   COURSE_KEY,
   buildCoursePaymentUrl,
   coursePaymentUrl,
@@ -16,6 +18,13 @@ import {
   normalizeEmail,
 } from "@/lib/course-registration";
 
+const CLOSED_ERROR = `${COURSE_CLOSED_TITLE} - ${COURSE_CLOSED_LINE}.`;
+
+async function registrationClosed(): Promise<boolean> {
+  const { isCourseRegistrationClosed } = await import("@/lib/course-settings");
+  return isCourseRegistrationClosed();
+}
+
 export type CourseEmailCheck =
   | { ok: true; subscriber: boolean; firstName: string | null; known: boolean; cancelPending: string | null }
   | { ok: false; error: string };
@@ -25,6 +34,7 @@ export type CourseEmailCheck =
  * מנויה בקוד פתוח". Only says subscriber / not - nothing else about the account.
  */
 export async function checkCourseEmail(emailRaw: string): Promise<CourseEmailCheck> {
+  if (await registrationClosed()) return { ok: false, error: CLOSED_ERROR };
   const email = normalizeEmail(emailRaw ?? "");
   if (!email) return { ok: false, error: "הכתובת לא נראית תקינה - בדקי אותה שוב." };
   const m = await lookupMembership(email);
@@ -53,6 +63,9 @@ export type RegisterCourseResult =
  * A second submit with the same email updates the row instead of duplicating.
  */
 export async function registerForCourse(input: RegisterCourseInput): Promise<RegisterCourseResult> {
+  // Closed (the owner, 3/12: ״אל תיתן לעבור לתשלום״): nothing is saved and no payment link is built -
+  // also for a form that was already open in a tab when the team closed the registration.
+  if (await registrationClosed()) return { ok: false, error: CLOSED_ERROR };
   if (input.website) return { ok: true, paymentUrl: coursePaymentUrl(), subscriber: false, joinUrl: "/signup" };
   const email = normalizeEmail(input.email ?? "");
   if (!email) return { ok: false, error: "הכתובת לא נראית תקינה - בדקי אותה שוב." };

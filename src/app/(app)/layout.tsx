@@ -174,6 +174,11 @@ export default async function AuthenticatedLayout({
       .neq("status", "canceled");
     showCoursePromo = (count ?? 0) === 0;
   }
+  // Closed for registration (the owner, 3/12) - nothing to promote.
+  if (showCoursePromo) {
+    const { isCourseRegistrationClosed } = await import("@/lib/course-settings");
+    if (await isCourseRegistrationClosed()) showCoursePromo = false;
+  }
 
   // "היית איתנו בסשן?" - for a week after a session ends, until she answers.
   // Only women who may actually ATTEND sessions are asked (the owner, 30/8:

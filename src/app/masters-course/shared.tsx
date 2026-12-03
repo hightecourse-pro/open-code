@@ -3,9 +3,32 @@ import path from "node:path";
 import Image from "next/image";
 import Link from "next/link";
 import localFont from "next/font/local";
+import { COURSE_CLOSED_LINE, COURSE_CLOSED_TITLE } from "@/lib/course-links";
 import { C, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF, SHUFRA_EMAIL, courseMailto } from "./theme";
 
 export { C };
+
+/**
+ * The owner, 3/12: ״לצערינו, נגמר המקום בקורס זה / הקורס סגור לרישום״ - stands
+ * wherever the registration used to start (the sales page, the registration page).
+ */
+export function ClosedNotice() {
+  return (
+    <div
+      role="status"
+      data-testid="course-closed"
+      className="rounded-[22px] px-6 py-6 text-center"
+      style={{ background: "#FDE7EE", border: `2px solid ${C.pink}` }}
+    >
+      <p className="font-black text-[24px] sm:text-[28px] leading-tight" style={{ color: C.navy }}>
+        {COURSE_CLOSED_TITLE}
+      </p>
+      <p className="font-black text-[19px] sm:text-[21px] mt-1" style={{ color: C.pink }}>
+        {COURSE_CLOSED_LINE}
+      </p>
+    </div>
+  );
+}
 
 // The ad's rounded, friendly Hebrew face (the owner, 25/9: "בצבעים ובנראות
 // של המודעה"). Loaded for the course pages only.

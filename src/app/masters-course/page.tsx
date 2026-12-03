@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { C, CourseFooter, PartnersHeader, rubik } from "./shared";
+import { isCourseRegistrationClosed } from "@/lib/course-settings";
+import { C, ClosedNotice, CourseFooter, PartnersHeader, rubik } from "./shared";
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF, SHUFRA_EMAIL, courseMailto } from "./theme";
+
+// The registration switch is read on every request (the owner, 3/12: closed from the admin, no deploy).
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "מאסטרית בהייטק - הקורס השנתי של שופרא, קוד פתוח והייטקורס",
@@ -30,11 +34,13 @@ const GETS: Array<[string, string, string, string]> = [
   [C.teal, "וגם", "קורס ארכיטקטורה", "החידוש של 2026! קורס שילמד אותך מהידיים הבנת ארכיטקטורה במערכות מורכבות."],
 ];
 
-export default function MastersCoursePage() {
+export default async function MastersCoursePage() {
+  const closed = await isCourseRegistrationClosed();
   return (
     <main dir="rtl" className={`${rubik.className} min-h-screen`} style={{ background: C.bg, color: C.ink }}>
       <div className="max-w-3xl mx-auto px-5 py-10 sm:py-14 flex flex-col gap-10 sm:gap-12">
         <PartnersHeader />
+        {closed && <ClosedNotice />}
 
         {/* Hero */}
         <section className="bg-white/70 rounded-[32px] px-6 py-9 sm:px-10 sm:py-12 text-center shadow-sm">
@@ -196,17 +202,27 @@ export default function MastersCoursePage() {
             </p>
           </div>
 
-          <Link
-            href="/masters-course/register"
-            className="inline-flex items-center justify-center gap-2 mt-8 rounded-full px-10 py-4 font-black text-[21px] text-white shadow-md hover:brightness-105 transition-[filter]"
-            style={{ background: C.pink }}
-          >
-            אני נרשמת לקורס 💜
-          </Link>
+          {closed ? (
+            <div className="mt-8 max-w-xl mx-auto">
+              <ClosedNotice />
+            </div>
+          ) : (
+            <Link
+              href="/masters-course/register"
+              className="inline-flex items-center justify-center gap-2 mt-8 rounded-full px-10 py-4 font-black text-[21px] text-white shadow-md hover:brightness-105 transition-[filter]"
+              style={{ background: C.pink }}
+            >
+              אני נרשמת לקורס 💜
+            </Link>
+          )}
           <p className="text-[14px] mt-4 leading-relaxed" style={{ color: C.muted }}>
-            ההרשמה לוקחת דקה: מייל, שם וטלפון, ומשם לדף התשלום המאובטח.
-            <br />
-            שאלות על ההרשמה? לשופרא בטלפון{" "}
+            {!closed && (
+              <>
+                ההרשמה לוקחת דקה: מייל, שם וטלפון, ומשם לדף התשלום המאובטח.
+                <br />
+              </>
+            )}
+            {closed ? "שאלות?" : "שאלות על ההרשמה?"} לשופרא בטלפון{" "}
             <a href={CONTACT_PHONE_HREF} dir="ltr" className="font-bold underline" style={{ color: C.navy }}>
               {CONTACT_PHONE}
             </a>{" "}

@@ -111,7 +111,7 @@ export default async function CourseRegistrationsPage() {
           דף התשלום בלי מלגה (6,000 ₪): {coursePaymentUrlFull()}
         </p>
         <div className="mt-2">
-          <CourseSettingsForm amountOverride={settings.amountOverride} envOverride={envOverride} />
+          <CourseSettingsForm amountOverride={settings.amountOverride} envOverride={envOverride} registrationClosed={settings.registrationClosed} />
         </div>
         <details className="mt-2 rounded-[14px] border border-ink-100 bg-white px-4 py-3 text-[13px] text-ink-700">
           <summary className="cursor-pointer font-semibold text-ink-900">הגדרת ה-CallBack בנדרים של שופרא (פעם אחת)</summary>
