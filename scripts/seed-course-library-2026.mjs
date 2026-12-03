@@ -4,6 +4,8 @@
 // content_links, under the course with that Excel code - created when the code is new (16+). Idempotent: a 2026
 // unit with the same name under the same course is replaced. The ״חדש״ pill in the library comes from the
 // unit's created_at (see unitIsNew in src/lib/course-library.ts), so re-running refreshes it.
+// CAREFUL after members use a unit: the replace deletes its links, and content_progress + content_shares cascade
+// with them (ticks lost, everything re-shared). To add a link to a live unit use course-library-add-link.mjs.
 //
 // Usage: node scripts/seed-course-library-2026.mjs                  (staging, from .env.local)
 //        node scripts/seed-course-library-2026.mjs --prod --i-know-this-is-production   (production, key via the management API)
