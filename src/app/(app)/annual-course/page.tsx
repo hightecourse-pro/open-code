@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, FileDown, ExternalLink, Phone, Mail } from "lucide-react";
 import { requireCommunityAccess, isSubscriber } from "@/lib/auth";
+import { COURSE_CLOSED_LINE, COURSE_CLOSED_TITLE } from "@/lib/course-links";
+import { isCourseRegistrationClosed } from "@/lib/course-settings";
 import { Squiggle, H26Style } from "@/app/hackathon-2026/shared";
 import { C, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF, SHUFRA_EMAIL, courseMailto } from "@/app/masters-course/theme";
 
@@ -41,6 +43,8 @@ const COURSES = [
 export default async function AnnualCoursePage() {
   const profile = await requireCommunityAccess();
   const subscriber = isSubscriber(profile);
+  // The owner, 3/12: ״נסגר לרישום… גם בתוך הקהילה״ - the notice replaces every way to register.
+  const closed = await isCourseRegistrationClosed();
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl">
@@ -57,6 +61,17 @@ export default async function AnnualCoursePage() {
         </h1>
         <p className="t-body-sm text-ink-700">הקורס השנתי של שופרא, קוד פתוח והייטקורס - 4 קורסים מבוקשים בקורס מעמיק אחד, ב-90% מימון.</p>
       </div>
+
+      {closed && (
+        <section
+          role="status"
+          data-testid="course-closed"
+          className="bg-tint-pink/40 border-[1.5px] border-brand-pink-deep rounded-[18px] px-5 py-4 text-center"
+        >
+          <p className="font-display font-black text-[20px] text-ink-1000">{COURSE_CLOSED_TITLE}</p>
+          <p className="font-display font-bold text-[15px] text-brand-pink-deep mt-0.5">{COURSE_CLOSED_LINE}</p>
+        </section>
+      )}
 
       {/* ── the three partners, like the sales page (the owner, 12/10) ── */}
       <section className="bg-white border border-ink-200 rounded-[18px] px-5 py-4 shadow-sm flex items-center justify-between gap-4 sm:gap-10">
@@ -153,7 +168,7 @@ export default async function AnnualCoursePage() {
           </dd>
         </dl>
 
-        {!subscriber && (
+        {!subscriber && !closed && (
           <p className="text-[13.5px] text-ink-700 bg-tint-purple/50 border border-brand-purple/20 rounded-[14px] px-4 py-3">
             המלגה של 4,500 ₪ היא למנויות קוד פתוח לאורך שנת הקורס.{" "}
             <Link href="/subscription" className="font-bold text-brand-purple hover:underline">
@@ -163,16 +178,20 @@ export default async function AnnualCoursePage() {
         )}
 
         <div className="flex items-center gap-3 flex-wrap pt-1">
-          <Link
-            href="/masters-course/register"
-            className="inline-flex items-center gap-1.5 text-[14px] font-bold text-white bg-brand-gradient px-5 py-2.5 rounded-full hover:brightness-105 transition-[filter]"
-          >
-            אני נרשמת לקורס 💜 <ArrowLeft size={14} />
-          </Link>
+          {closed ? (
+            <span className="text-[14px] font-bold text-brand-pink-deep">{COURSE_CLOSED_LINE}</span>
+          ) : (
+            <Link
+              href="/masters-course/register"
+              className="inline-flex items-center gap-1.5 text-[14px] font-bold text-white bg-brand-gradient px-5 py-2.5 rounded-full hover:brightness-105 transition-[filter]"
+            >
+              אני נרשמת לקורס 💜 <ArrowLeft size={14} />
+            </Link>
+          )}
           <a href={SYLLABUS_HREF} download={SYLLABUS_FILENAME} className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-brand-purple hover:underline">
             <FileDown size={14} /> הסילבוס המלא להורדה
           </a>
-          <span className="text-[12.5px] text-ink-500">ההרשמה לוקחת דקה: מייל, שם וטלפון, ומשם לדף התשלום המאובטח.</span>
+          {!closed && <span className="text-[12.5px] text-ink-500">ההרשמה לוקחת דקה: מייל, שם וטלפון, ומשם לדף התשלום המאובטח.</span>}
         </div>
       </section>
     </div>

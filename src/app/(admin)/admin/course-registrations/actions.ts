@@ -52,6 +52,26 @@ export async function setCourseTestAmount(value: number | null): Promise<{ error
 }
 
 /**
+ * The owner, 3/12: ״קורס מאסטרית בהייטק נסגר לרישום״ - closed, every way in
+ * says ״נגמר המקום״ and no payment link is built; open again from here for the
+ * next round, no deploy.
+ */
+export async function setCourseRegistrationClosed(closed: boolean): Promise<{ error?: string }> {
+  await requireRole("admin");
+  try {
+    const { saveCourseSettings } = await import("@/lib/course-settings");
+    await saveCourseSettings({ registrationClosed: closed === true });
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "לא נשמר" };
+  }
+  revalidatePath("/admin/course-registrations");
+  revalidatePath("/masters-course");
+  revalidatePath("/masters-course/register");
+  revalidatePath("/annual-course");
+  return {};
+}
+
+/**
  * A course payment the callback could not match, attached by hand to a
  * registration - from here on it is exactly as if the code had been in the
  * comment: paid ✓ with the money on it, alert, mail to Shufra and the office,

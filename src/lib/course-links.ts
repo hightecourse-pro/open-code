@@ -26,6 +26,15 @@ export const COURSE_PRICE = {
   nonSubscriberTotal: 6000,
 } as const;
 
+/**
+ * The owner, 3/12: ״קורס מאסטרית בהייטק נסגר לרישום - גם בדף הרישום וגם בתוך
+ * הקהילה. לכתוב: לצערינו, נגמר המקום בקורס זה / הקורס סגור לרישום. אל תיתן
+ * לעבור לתשלום״. The switch itself is course_settings.registration_closed
+ * (course-settings.ts, toggled from /admin/course-registrations).
+ */
+export const COURSE_CLOSED_TITLE = "לצערנו, נגמר המקום בקורס זה";
+export const COURSE_CLOSED_LINE = "הקורס סגור לרישום";
+
 /** Membership price used in the "join first" offer (₪ per month). */
 export const MEMBERSHIP_MONTHLY = 39;
 
