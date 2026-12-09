@@ -355,14 +355,33 @@
   50% { transform: rotate(20deg) scale(1.25); }
 }
 
-/* זירת הפרויקטים (the owner, 9/12: ״העיצוב סטנדרטי מדי״) - the outlined word
-   on the dark stage, and the two soft lights drifting behind it. */
+/* זירת הפרויקטים (the owner, 9/12: ״העיצוב סטנדרטי מדי״ … ״תוסיף אנימציה״) - the
+   outlined word on the stage, the lights drifting behind it, the gradient rule
+   sweeping along the top edge, the staggered arrival and the tickets' lift. */
 .oc-outline { color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.92); }
 @keyframes oc-arena-drift {
-  0%, 100% { translate: 0 0; }
-  50% { translate: -22px 16px; }
+  0%, 100% { translate: 0 0; scale: 1; }
+  50% { translate: -48px 26px; scale: 1.12; }
 }
-.oc-arena-drift { animation: oc-arena-drift 14s ease-in-out infinite; }
+.oc-arena-drift { animation: oc-arena-drift 9s ease-in-out infinite; }
+@keyframes oc-arena-sheen {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.oc-arena-sheen {
+  background: linear-gradient(90deg, #E0418D 0%, #913F80 25%, #464CA0 50%, #913F80 75%, #E0418D 100%);
+  background-size: 300% 100%;
+  animation: oc-arena-sheen 7s linear infinite;
+}
+@keyframes oc-arena-in {
+  from { opacity: 0; translate: 0 16px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.oc-arena-in { animation: oc-arena-in 0.7s var(--ease-out) both; }
+.oc-ticket { transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out); }
+.oc-ticket:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
 @media (prefers-reduced-motion: reduce) {
-  .oc-arena-drift { animation: none; }
+  .oc-arena-drift, .oc-arena-sheen, .oc-arena-in { animation: none; }
+  .oc-arena-in { opacity: 1; translate: 0 0; }
+  .oc-ticket:hover { transform: none; }
 }

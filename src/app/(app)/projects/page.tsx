@@ -19,7 +19,9 @@ const WHEN = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric"
  * the community's subscribers. Everyone signed in may look (״השאר לראות״); a
  * subscriber applies, is invited to a Zoom interview, and may be chosen.
  * Second round (the owner: ״יותר מדי הסברים בזירה והעיצוב סטנדרטי מדי״): a
- * dark stage for a hero with one sentence, and the projects as tickets.
+ * stage for a hero with one sentence, and the projects as tickets. Third
+ * (״פחות שחור ותוסיף אנימציה״): the stage is deep indigo, the stubs are light,
+ * and everything arrives in sequence.
  */
 export default async function ProjectsArenaPage() {
   const profile = await requireCommunityAccess();
@@ -53,18 +55,18 @@ export default async function ProjectsArenaPage() {
   return (
     <div className="flex flex-col gap-5 max-w-[960px]">
       {/* ── the stage ── */}
-      <section className="relative overflow-hidden rounded-[28px] bg-ink-1000 text-white px-6 py-9 md:px-10 md:py-12" data-testid="projects-hero">
-        <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-brand-gradient" />
+      <section className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#3B3F93_0%,#2E2E6E_55%,#262457_100%)] text-white px-6 py-8 md:px-10 md:py-10" data-testid="projects-hero">
+        <span aria-hidden className="oc-arena-sheen absolute inset-x-0 top-0 h-[3px]" />
         <Glow />
         <div className="relative">
-          <h1 className="font-display font-black leading-[0.95] tracking-[-0.02em] text-[54px] md:text-[86px]">
-            <span className="block">זירת</span>
-            <span className="block oc-outline">הפרויקטים</span>
+          <h1 className="font-display font-black leading-[0.95] tracking-[-0.02em] text-[52px] md:text-[80px]">
+            <span className="block oc-arena-in">זירת</span>
+            <span className="block oc-outline oc-arena-in [animation-delay:120ms]">הפרויקטים</span>
           </h1>
-          <p className="mt-5 text-[16px] md:text-[19px] text-white/85 leading-snug max-w-[36ch]">
+          <p className="oc-arena-in [animation-delay:240ms] mt-5 text-[16px] md:text-[19px] text-white/85 leading-snug max-w-[36ch]">
             פרויקטים אמיתיים מבעלי עסקים. את מגישה, מתראיינת בזום - ומתחילה לעבוד.
           </p>
-          <ul className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13.5px] font-semibold text-white/90">
+          <ul className="oc-arena-in [animation-delay:360ms] mt-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13.5px] font-semibold text-white/90">
             <li>{openCount === 0 ? "הפרויקט הראשון בדרך" : openCount === 1 ? "פרויקט אחד פתוח" : `${openCount} פרויקטים פתוחים`}</li>
             <li aria-hidden className="text-white/35">·</li>
             <li>ההגשה למנויות הקהילה</li>
@@ -85,12 +87,12 @@ export default async function ProjectsArenaPage() {
       {/* ── the board ── */}
       {active.length > 0 ? (
         <div className="flex flex-col gap-4" data-testid="projects-board">
-          {active.map((p) => (
-            <ProjectCard key={p.id} project={p} subscriber={subscriber} myStatus={myStatus.get(p.id) ?? null} />
+          {active.map((p, i) => (
+            <ProjectCard key={p.id} project={p} subscriber={subscriber} myStatus={myStatus.get(p.id) ?? null} index={i} />
           ))}
         </div>
       ) : (
-        <div className="bg-white border border-dashed border-ink-300 rounded-[22px] px-6 py-8 text-center shadow-sm" data-testid="projects-empty">
+        <div className="oc-arena-in [animation-delay:320ms] bg-white border border-dashed border-ink-300 rounded-[22px] px-6 py-8 text-center shadow-sm" data-testid="projects-empty">
           <div className="font-display font-black text-[20px] text-ink-1000">עוד אין פרויקט פתוח</div>
           <p className="text-[14px] text-ink-700 mt-1">הראשון כבר בדרך - הוא יופיע כאן.</p>
         </div>

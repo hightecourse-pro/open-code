@@ -8,19 +8,23 @@ import { EngagementLabel, PayStub } from "./shared";
 
 /**
  * One project on the board, as a ticket: the brief on the white part, the
- * money on the dark stub beside it, torn along a perforation. The stub holds
- * the door - ״לפרטים ולהגשה״ for a subscriber, ״לפרטים״ for everyone else.
+ * money on the stub beside it, torn along a perforation. The stub holds the
+ * door - ״לפרטים ולהגשה״ for a subscriber, ״לפרטים״ for everyone else. The
+ * tickets arrive one after the other and lift on hover.
  */
 export function ProjectCard({
   project,
   subscriber,
   myStatus,
+  index = 0,
 }: {
   project: FreelanceProject;
   /** Free members read the arena; the apply door is marked, not hidden. */
   subscriber: boolean;
   /** Her application's status on this project, if she applied. */
   myStatus: FreelanceApplicationStatus | null;
+  /** Position on the board - sets the arrival delay. */
+  index?: number;
 }) {
   const pay = payView(project);
   const isNew = project.status === "open" && publishedRecently(project.published_at ?? project.created_at);
@@ -31,7 +35,8 @@ export function ProjectCard({
 
   return (
     <article
-      className="relative grid md:grid-cols-[1fr_232px] bg-white border border-ink-200 rounded-[22px] shadow-sm overflow-hidden transition-shadow hover:shadow-md"
+      className="oc-ticket oc-arena-in relative grid md:grid-cols-[1fr_232px] bg-white border border-ink-200 rounded-[22px] shadow-sm overflow-hidden"
+      style={{ animationDelay: `${320 + index * 110}ms` }}
       data-testid="project-card"
       data-status={project.status}
     >
@@ -89,15 +94,15 @@ export function ProjectCard({
       {/* ── the stub ── */}
       <PayStub pay={pay} size="card">
         {open && !subscriber && !mine && (
-          <span className="inline-flex items-center gap-1 text-[12px] text-white/70">
+          <span className="inline-flex items-center gap-1 text-[12px] text-ink-500">
             <Lock size={12} /> ההגשה למנויות
           </span>
         )}
         <Link
           href={href}
           className={cn(
-            "inline-flex items-center justify-center rounded-full font-display font-bold text-[13.5px] py-2 px-4 transition-[filter,background-color]",
-            hot ? "bg-white text-ink-1000 hover:brightness-95" : "bg-white/12 text-white border border-white/25 hover:bg-white/20"
+            "inline-flex items-center justify-center rounded-full font-display font-bold text-[13.5px] py-2 px-4 transition-[filter,background-color,transform]",
+            hot ? "bg-brand-gradient text-white shadow-glow-pink hover:brightness-105" : "bg-white text-brand-purple border border-[#DDC9EC] hover:bg-tint-purple"
           )}
           data-testid="project-open"
         >
