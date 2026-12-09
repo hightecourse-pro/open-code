@@ -21,11 +21,6 @@ export const ENGAGEMENT_LABEL: Record<FreelanceEngagement, string> = {
   partner: "שותפה טכנולוגית קבועה",
 };
 
-export const ENGAGEMENT_BLURB: Record<FreelanceEngagement, string> = {
-  one_time: "תשלום קבוע על הפרויקט כולו - מההתנעה ועד המסירה.",
-  partner: "אחוז משרה קבוע אצל בעל העסק, בתשלום חודשי - שותפה טכנולוגית לאורך זמן.",
-};
-
 /** The project status as the team reads it. */
 export const PROJECT_STATUS_ADMIN: Record<FreelanceProjectStatus, string> = {
   draft: "טיוטה - לא פורסם",
@@ -40,16 +35,16 @@ export const PROJECT_STATUS_MEMBER: Record<FreelanceProjectStatus, string> = {
   draft: "",
   open: "פתוח להגשות",
   interviews: "ההגשות נסגרו - בראיונות",
-  chosen: "נבחרה שותפה 🎉",
+  chosen: "נבחרה שותפה",
   closed: "הפרויקט נסגר",
 };
 
 /** What a member sees about her own application, per status. */
 export const APPLICATION_STATUS_MEMBER: Record<FreelanceApplicationStatus, { label: string; short: string; cls: string }> = {
-  submitted: { label: "ההגשה שלך אצלנו - נעדכן אותך 💜", short: "הגשת ✓", cls: "text-success" },
-  interview: { label: "זומנת לראיון זום - נתאם איתך את המועד 🎯", short: "ראיון זום 🎯", cls: "text-brand-indigo" },
-  chosen: { label: "נבחרת לפרויקט! הצוות ייצור איתך קשר להתנעה 🎉", short: "נבחרת 🎉", cls: "text-success" },
-  declined: { label: "הפעם הפרויקט הלך למועמדת אחרת - הפרויקט הבא כבר בדרך 💪", short: "לא הפעם", cls: "text-ink-500" },
+  submitted: { label: "ההגשה שלך אצלנו - נעדכן אותך", short: "הגשת", cls: "text-success" },
+  interview: { label: "זומנת לראיון זום - נתאם איתך את המועד", short: "ראיון זום", cls: "text-brand-indigo" },
+  chosen: { label: "נבחרת לפרויקט! הצוות ייצור איתך קשר להתנעה", short: "נבחרת", cls: "text-success" },
+  declined: { label: "הפעם הפרויקט הלך למועמדת אחרת - הפרויקט הבא כבר בדרך", short: "לא הפעם", cls: "text-ink-500" },
 };
 
 /** The application status as the team reads it. */

@@ -9,7 +9,7 @@ import { UpgradeCard } from "@/components/patterns/upgrade-prompt";
 import { ConfirmActionButton } from "@/components/patterns/confirm-action-button";
 import { APPLICATION_STATUS_MEMBER, PROJECT_STATUS_MEMBER, acceptsApplications, parseFreelanceAnswers, payView, showFreelanceAnswer } from "@/lib/freelance";
 import type { FreelanceProject } from "@/types/database";
-import { EngagementBadge, HowItWorks, PayBox, ShareNote } from "../shared";
+import { EngagementLabel, PayStub } from "../shared";
 import { withdrawProjectApplication } from "../actions";
 import { ProjectApplyForm } from "./apply-form";
 
@@ -19,9 +19,9 @@ export const dynamic = "force-dynamic";
 const WHEN = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Asia/Jerusalem" });
 
 /**
- * One project: the brief as the team wrote it, the money with its split, and
- * the door - the application form for a subscriber, the upgrade card for a
- * free member, ״מה הגשתי״ with the status once she applied.
+ * One project: the money band, the brief as the team wrote it, and the door -
+ * the application form for a subscriber, the upgrade card for a free member,
+ * ״ההגשה שלך״ with the status once she applied.
  */
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ applied?: string; withdrawn?: string }> }) {
   const [{ id }, { applied, withdrawn }] = await Promise.all([params, searchParams]);
@@ -58,21 +58,20 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   return (
     <div className="flex flex-col gap-5 max-w-[760px]">
       <Link href="/projects" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-purple hover:underline self-start">
-        <ArrowRight size={15} /> חזרה לזירת הפרויקטים
+        <ArrowRight size={15} /> זירת הפרויקטים
       </Link>
 
       <div>
-        <span className="font-mono text-xs text-brand-pink-deep">&lt;פרויקט בזירה/&gt;</span>
-        <div className="flex items-center gap-2 flex-wrap mt-1.5">
-          <EngagementBadge engagement={project.engagement} percent={project.partner_percent} />
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <EngagementLabel engagement={project.engagement} percent={project.partner_percent} />
           {project.status !== "open" && (
             <Badge variant="gray" className="px-2.5 py-1 text-[11.5px]">
               {PROJECT_STATUS_MEMBER[project.status]}
             </Badge>
           )}
         </div>
-        <h1 className="font-display text-[28px] font-black text-ink-1000 mt-2 leading-tight">{project.title}</h1>
-        <p className="inline-flex items-center gap-1.5 text-[13.5px] text-ink-700 mt-1.5">
+        <h1 className="font-display text-[34px] md:text-[40px] font-black text-ink-1000 mt-2 leading-[1.05] tracking-[-0.01em]">{project.title}</h1>
+        <p className="inline-flex items-center gap-1.5 text-[13.5px] text-ink-700 mt-2.5">
           <Building2 size={14} className="text-brand-purple" /> {project.business_name || "בעל עסק מהקהילה"}
           {project.duration_note && (
             <>
@@ -81,21 +80,21 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             </>
           )}
         </p>
-        {project.summary && <p className="text-[15px] text-ink-900 leading-relaxed mt-2">{project.summary}</p>}
+        {project.summary && <p className="text-[16px] text-ink-900 leading-relaxed mt-3">{project.summary}</p>}
       </div>
 
       {applied === "1" && (
-        <Alert variant="success" title="ההגשה שלך נכנסה 🎉">
-          קיבלנו את ההגשה שלך לפרויקט. השלב הבא: ראיון זום קצר איתנו - נעדכן אותך כאן ובמייל 💜
+        <Alert variant="success" title="ההגשה שלך נכנסה">
+          השלב הבא - ראיון זום קצר איתנו. נעדכן אותך כאן ובמייל.
         </Alert>
       )}
       {withdrawn === "1" && <Alert variant="info">ההגשה שלך הוסרה. כל עוד הפרויקט פתוח - אפשר להגיש מחדש.</Alert>}
 
-      <PayBox pay={pay} size="full" />
+      <PayStub pay={pay} size="full" />
 
       {(project.description_html || project.description) && (
-        <section className="rounded-[18px] border border-ink-200 bg-white p-6 shadow-sm" data-testid="project-brief">
-          <h2 className="font-display text-lg font-bold text-ink-1000 mb-3">מה נדרש בפרויקט</h2>
+        <section className="rounded-[22px] border border-ink-200 bg-white p-6 shadow-sm" data-testid="project-brief">
+          <h2 className="font-display text-lg font-black text-ink-1000 mb-3">מה נדרש</h2>
           {project.description_html ? (
             <div
               dir="rtl"
@@ -123,26 +122,24 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         </section>
       )}
 
-      <ShareNote />
-
       {/* ── the door ── */}
       {mine && myAnswers ? (
-        <section className="rounded-[18px] border border-[#DDC9EC] bg-white p-6 shadow-sm flex flex-col gap-3" data-testid="my-project-application">
+        <section className="rounded-[22px] border border-[#DDC9EC] bg-white p-6 shadow-sm flex flex-col gap-3" data-testid="my-project-application">
           <div className="flex items-baseline gap-3 flex-wrap">
-            <h2 className="font-display text-lg font-bold text-ink-1000">ההגשה שלך</h2>
-            <span className="text-[12.5px] text-ink-500">הוגשה {WHEN.format(new Date(mine.created_at))}</span>
+            <h2 className="font-display text-lg font-black text-ink-1000">ההגשה שלך</h2>
+            <span className="text-[12.5px] text-ink-500">{WHEN.format(new Date(mine.created_at))}</span>
             <span className={`ms-auto font-bold text-[14px] ${APPLICATION_STATUS_MEMBER[mine.status].cls}`} data-testid="my-project-status">
               {APPLICATION_STATUS_MEMBER[mine.status].label}
             </span>
           </div>
           {mine.status === "interview" && (
-            <Alert variant="info" title="ראיון זום 🎯">
-              הצוות יתאם איתך את המועד בימים הקרובים - שיחה קצרה על הפרויקט ועלייך. אם יש לך שאלה לפני, אפשר לפנות אלינו מהכפתור הצף.
+            <Alert variant="info" title="ראיון זום">
+              הצוות יתאם איתך את המועד בימים הקרובים.
             </Alert>
           )}
           {mine.status === "chosen" && (
-            <Alert variant="success" title="נבחרת לפרויקט 🎉">
-              מזל טוב! הצוות ייצור איתך קשר להתנעה - היכרות עם בעל העסק, הסכם ולוח זמנים. אנחנו איתך לאורך כל הפרויקט.
+            <Alert variant="success" title="נבחרת לפרויקט">
+              מזל טוב. הצוות ייצור איתך קשר להתנעה - היכרות עם בעל העסק, הסכם ולוח זמנים.
             </Alert>
           )}
           <dl className="flex flex-col gap-2.5 text-[14px]">
@@ -181,34 +178,23 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           )}
         </section>
       ) : !subscriber ? (
-        <UpgradeCard
-          title="ההגשה לפרויקט פתוחה למנויות הקהילה"
-          body="את מוזמנת לקרוא על הפרויקט. כדי להגיש מועמדות, להתראיין בזום ולהיבחר - צריך מנוי פעיל."
-          mentorWaiting={mentorWaiting}
-        />
+        <UpgradeCard title="ההגשה לפרויקט פתוחה למנויות הקהילה" body="להגיש, להתראיין בזום ולהיבחר - עם מנוי פעיל." mentorWaiting={mentorWaiting} />
       ) : !open ? (
-        <section className="rounded-[18px] border border-ink-300 bg-ink-50 px-5 py-4 flex items-center gap-3 text-[13.5px] text-ink-900" data-testid="project-not-open">
+        <section className="rounded-[22px] border border-ink-300 bg-ink-50 px-5 py-4 flex items-center gap-3 text-[13.5px] text-ink-900" data-testid="project-not-open">
           <Lock size={17} className="text-ink-700 shrink-0" />
           <span>
-            <b>{project.status === "interviews" ? "ההגשות לפרויקט הזה נסגרו - הצוות בראיונות." : "הפרויקט הזה נסגר."}</b> הזירה ממשיכה -{" "}
+            <b>{project.status === "interviews" ? "ההגשות לפרויקט הזה נסגרו - הצוות בראיונות." : "הפרויקט הזה נסגר."}</b>{" "}
             <Link href="/projects" className="font-semibold text-brand-purple underline">
               לפרויקטים הפתוחים
             </Link>
           </span>
         </section>
       ) : (
-        <section className="rounded-[18px] border border-ink-200 bg-white p-6 shadow-sm flex flex-col gap-5">
-          <div>
-            <h2 className="font-display text-lg font-bold text-ink-1000">הגשת מועמדות לפרויקט</h2>
-            <p className="text-[13.5px] text-ink-700 mt-1">
-              כמה שאלות קצרות ולמה דווקא את. אחרי ההגשה נזמן אותך לראיון זום קצר, ואחריו נבחר.
-            </p>
-          </div>
+        <section className="rounded-[22px] border border-ink-200 bg-white p-6 shadow-sm flex flex-col gap-5">
+          <h2 className="font-display text-lg font-black text-ink-1000">הגשת מועמדות</h2>
           <ProjectApplyForm projectId={project.id} questions={qs} pay={pay} sharePercent={project.community_share_percent} />
         </section>
       )}
-
-      <HowItWorks />
     </div>
   );
 }

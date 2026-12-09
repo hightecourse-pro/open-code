@@ -354,3 +354,15 @@
   0%, 100% { transform: rotate(0deg) scale(1); }
   50% { transform: rotate(20deg) scale(1.25); }
 }
+
+/* זירת הפרויקטים (the owner, 9/12: ״העיצוב סטנדרטי מדי״) - the outlined word
+   on the dark stage, and the two soft lights drifting behind it. */
+.oc-outline { color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.92); }
+@keyframes oc-arena-drift {
+  0%, 100% { translate: 0 0; }
+  50% { translate: -22px 16px; }
+}
+.oc-arena-drift { animation: oc-arena-drift 14s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .oc-arena-drift { animation: none; }
+}

@@ -25,7 +25,7 @@ export async function applyToProject(projectId: string, _prev: ProjectApplyState
   const profile = await getProfile();
   if (!profile) redirect("/login");
   if (!isSubscriber(profile)) {
-    return { error: "ההגשה לפרויקטים פתוחה למנויות הקהילה. ברגע שיש מנוי פעיל - הדלת פתוחה 💜" };
+    return { error: "ההגשה לפרויקטים פתוחה למנויות הקהילה. ברגע שיש מנוי פעיל - הדלת פתוחה." };
   }
 
   const supabase = await createClient();
@@ -76,7 +76,7 @@ export async function applyToProject(projectId: string, _prev: ProjectApplyState
   }
 
   const pitch = String(formData.get("pitch") ?? "").trim();
-  if (!pitch) return { error: "ספרי לנו למה דווקא את לפרויקט הזה - זו הדרך שלך לבלוט 💜" };
+  if (!pitch) return { error: "ספרי לנו למה דווקא את לפרויקט הזה - זו הדרך שלך לבלוט." };
   answers.pitch = pitch.slice(0, 4000);
 
   const portfolio = String(formData.get("portfolio_url") ?? "").trim();
@@ -97,7 +97,7 @@ export async function applyToProject(projectId: string, _prev: ProjectApplyState
   const { error } = await supabase
     .from("freelance_applications")
     .insert({ project_id: projectId, applicant_id: profile.id, answers: answers as unknown as Json, status: "submitted" });
-  if (error?.code === "23505") return { error: "כבר הגשת לפרויקט הזה 💜" };
+  if (error?.code === "23505") return { error: "כבר הגשת לפרויקט הזה." };
   if (error) return { error: "ההגשה נכשלה. נסי שוב." };
 
   // The server-side draft of this form is done with (the browser clears its own copy).
@@ -138,7 +138,7 @@ export async function withdrawProjectApplication(projectId: string): Promise<Pro
   ]);
   if (!app) return { error: "לא נמצאה הגשה." };
   if (app.status !== "submitted" || !project || !acceptsApplications(project)) {
-    return { error: "ההגשה שלך כבר בטיפול הצוות - אי אפשר להסיר אותה. אפשר לפנות אלינו מהכפתור הצף 💜" };
+    return { error: "ההגשה שלך כבר בטיפול הצוות - אי אפשר להסיר אותה. אפשר לפנות אלינו מהכפתור הצף." };
   }
   // Members have no delete policy (by design) - ownership was just verified.
   const { error } = await createAdminClient().from("freelance_applications").delete().eq("id", app.id).eq("applicant_id", profile.id);

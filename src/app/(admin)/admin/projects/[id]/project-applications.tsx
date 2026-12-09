@@ -49,7 +49,7 @@ export function ProjectApplications({
     <div className="flex flex-col gap-3" data-testid="project-applications">
       {chosen && (
         <p className="text-[13px] text-success font-semibold bg-tint-mint/60 border border-[#BFE4D1] rounded-md px-3 py-2">
-          נבחרה: {chosen.name} 🎉 - שאר ההגשות סומנו ״לא נבחרה״ וקיבלו עדכון.
+          נבחרה: {chosen.name} - שאר ההגשות סומנו ״לא נבחרה״ וקיבלו עדכון.
         </p>
       )}
       <ul className="flex flex-col divide-y divide-ink-100">
@@ -109,7 +109,7 @@ export function ProjectApplications({
                       aria-label="שורה למייל ההזמנה לראיון"
                     />
                     <button type="submit" className={btnPrimary} data-testid="app-invite">
-                      לזמן לראיון זום 🎯
+                      לזמן לראיון זום
                     </button>
                   </form>
                 )}
@@ -122,7 +122,7 @@ export function ProjectApplications({
                     message={`לבחור את ${name} לפרויקט? הפרויקט ייסגר כ״נבחרה שותפה״, היא תקבל מייל, ושאר המגישות יסומנו ״לא נבחרה״ ויקבלו עדכון.`}
                     className={btnPrimary}
                   >
-                    נבחרה 🎉
+                    נבחרה
                   </ConfirmActionButton>
                 )}
                 {(app.status === "submitted" || app.status === "interview") && live && (

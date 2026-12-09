@@ -1,111 +1,127 @@
-import { Handshake, HeartHandshake, Zap } from "lucide-react";
-import { Badge } from "@/components/ui";
+import type { ReactNode } from "react";
+import { Handshake, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ENGAGEMENT_LABEL, formatNis, type PayView } from "@/lib/freelance";
 import type { FreelanceEngagement } from "@/types/database";
 
-/** The engagement kind as a badge - lightning for a one-off, a handshake for a standing partner. */
-export function EngagementBadge({ engagement, percent, className }: { engagement: FreelanceEngagement; percent?: number | null; className?: string }) {
+/** The engagement kind as a small label - lightning for a one-off, a handshake for a standing partner. */
+export function EngagementLabel({ engagement, percent, light, className }: { engagement: FreelanceEngagement; percent?: number | null; light?: boolean; className?: string }) {
   const Icon = engagement === "partner" ? Handshake : Zap;
   return (
-    <Badge variant={engagement === "partner" ? "pink" : "indigo"} className={cn("px-2.5 py-1 text-[11.5px]", className)}>
-      <Icon size={12} />
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 text-[12.5px] font-bold",
+        light ? "text-white/85" : engagement === "partner" ? "text-brand-pink-deep" : "text-brand-indigo",
+        className
+      )}
+    >
+      <Icon size={13} />
       {ENGAGEMENT_LABEL[engagement]}
       {engagement === "partner" && percent ? ` · ${percent}% משרה` : ""}
-    </Badge>
+    </span>
   );
 }
 
 /**
- * The money, said plainly (the owner, 9/12: ״צריך להיות ברור ש-10% מהתשלום הוא
- * לעמותה על הליווי״): the headline amount, then her part and the community's
- * part side by side - on the card compact, on the project page in full.
+ * The money, said once and plainly (the owner, 9/12: ״צריך להיות ברור ש-10%
+ * מהתשלום הוא לעמותה על הליווי״): what the business owner pays, then her part
+ * and the community's part. On the board it is the dark stub of the ticket,
+ * torn off along a perforation; on the project page a wide dark band.
  */
-export function PayBox({ pay, size = "card", className }: { pay: PayView | null; size?: "card" | "full"; className?: string }) {
-  if (!pay) {
+export function PayStub({ pay, size, children, className }: { pay: PayView | null; size: "card" | "full"; children?: ReactNode; className?: string }) {
+  if (size === "full") {
     return (
-      <div className={cn("rounded-[14px] bg-ink-50 border border-ink-200 px-4 py-3 text-[13px] text-ink-700", className)}>
-        התשלום נקבע בשיחה עם בעל העסק - הפרטים בראיון.
+      <div className={cn("relative overflow-hidden rounded-[22px] bg-ink-1000 text-white px-6 py-5 flex flex-wrap items-center gap-x-8 gap-y-4", className)} data-testid="project-pay">
+        <Glow />
+        {pay ? (
+          <>
+            <div className="relative">
+              <div className="font-display font-black text-[40px] leading-none tabular-nums" dir="ltr">
+                {pay.headline}
+              </div>
+              <div className="text-[13px] text-white/70 mt-1.5">{pay.caption}</div>
+            </div>
+            <span aria-hidden className="relative hidden sm:block h-10 w-px bg-white/20" />
+            <div className="relative">
+              <div className="text-[12px] font-semibold text-white/70">לך {pay.per}</div>
+              <div className="font-display font-black text-[24px] leading-tight tabular-nums" dir="ltr">
+                {formatNis(pay.freelancer)}
+              </div>
+            </div>
+            <div className="relative">
+              <div className="text-[12px] font-semibold text-white/70">לעמותה על הליווי · {pay.sharePercent}%</div>
+              <div className="font-display font-black text-[24px] leading-tight tabular-nums text-white/85" dir="ltr">
+                {formatNis(pay.community)}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="relative text-[14px]">
+            <div className="font-display font-black text-[20px]">התשלום נקבע בשיחה עם בעל העסק</div>
+            <div className="text-white/70 mt-1">10% ממנו לעמותה, על הליווי. השאר שלך.</div>
+          </div>
+        )}
       </div>
     );
   }
-  const full = size === "full";
+
   return (
     <div
       className={cn(
-        "rounded-[16px] border border-[#DDC9EC] bg-[linear-gradient(135deg,#FDECF3_0%,#F2EBF7_55%,#ECEEF8_100%)]",
-        full ? "px-5 py-4" : "px-4 py-3",
+        "relative bg-ink-1000 text-white p-5 flex flex-col gap-3",
+        // the perforation: on top when the stub sits under the brief, on the start edge beside it
+        "border-t border-dashed border-white/35 md:border-t-0 md:border-s",
         className
       )}
       data-testid="project-pay"
     >
-      <div className="flex items-baseline gap-2 flex-wrap">
-        <span className={cn("font-display font-black text-ink-1000 leading-none", full ? "text-[34px]" : "text-[24px]")} dir="ltr">
-          {pay.headline}
-        </span>
-        <span className="text-[12.5px] font-semibold text-ink-700">{pay.caption}</span>
-      </div>
-      <div className={cn("mt-2 grid gap-2", full ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2")}>
-        <div className="rounded-[10px] bg-white/80 px-3 py-1.5">
-          <div className="text-[11px] font-semibold text-ink-500">לך {pay.per}</div>
-          <div className="font-display font-black text-[16px] text-brand-purple" dir="ltr">
-            {formatNis(pay.freelancer)}
+      <Notch className="-top-3 -start-3" />
+      <Notch className="-top-3 -end-3 md:top-auto md:end-auto md:-bottom-3 md:-start-3" />
+      {pay ? (
+        <>
+          <div>
+            <div className="font-display font-black text-[30px] leading-none tabular-nums" dir="ltr">
+              {pay.headline}
+            </div>
+            <div className="text-[12.5px] text-white/70 mt-1">{pay.caption}</div>
           </div>
+          <div className="border-t border-white/15 pt-2.5 flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[12px] text-white/70">לך {pay.per}</span>
+              <b className="font-display text-[18px] font-black tabular-nums" dir="ltr">
+                {formatNis(pay.freelancer)}
+              </b>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[12px] text-white/70">לעמותה על הליווי · {pay.sharePercent}%</span>
+              <b className="text-[14px] font-bold tabular-nums text-white/85" dir="ltr">
+                {formatNis(pay.community)}
+              </b>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div>
+          <div className="font-display font-black text-[16px] leading-snug">התשלום נקבע בשיחה</div>
+          <div className="text-[12px] text-white/70 mt-1">10% ממנו לעמותה, על הליווי</div>
         </div>
-        <div className="rounded-[10px] bg-white/80 px-3 py-1.5">
-          <div className="text-[11px] font-semibold text-ink-500 inline-flex items-center gap-1">
-            <HeartHandshake size={11} className="text-brand-pink-deep" /> לעמותה על הליווי ({pay.sharePercent}%)
-          </div>
-          <div className="font-display font-black text-[16px] text-ink-900" dir="ltr">
-            {formatNis(pay.community)}
-          </div>
-        </div>
-      </div>
-      {full && (
-        <p className="text-[12.5px] text-ink-700 mt-2.5 leading-relaxed">
-          בעל העסק משלם <b dir="ltr">{formatNis(pay.total)}</b> {pay.per}. {pay.sharePercent}% מהסכום הולכים לעמותת קוד פתוח על הליווי - תיאום מול
-          בעל העסק, גיבוי מקצועי לאורך הדרך ושיחת התנעה. השאר, <b dir="ltr">{formatNis(pay.freelancer)}</b>, שלך.
-        </p>
       )}
+      {children && <div className="mt-auto pt-1 flex flex-col gap-2">{children}</div>}
     </div>
   );
 }
 
-/** The arena's one-sentence promise about the community's share - the same words everywhere. */
-export function ShareNote({ className }: { className?: string }) {
-  return (
-    <div className={cn("flex items-start gap-3 rounded-[16px] border border-[#F2BBC8] bg-tint-pink/60 px-4 py-3", className)} data-testid="share-note">
-      <span className="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0 text-brand-pink-deep shadow-sm">
-        <HeartHandshake size={18} />
-      </span>
-      <div className="text-[13.5px] text-ink-900 leading-relaxed">
-        <b className="font-display">10% מהתשלום לעמותה - על הליווי.</b> כל פרויקט בזירה מלווה על ידי צוות קוד פתוח: אנחנו מתאמות מול בעל העסק,
-        מגבות אותך מקצועית ופותחות את הפרויקט יחד איתך. בכל כרטיס רואים מראש בדיוק מה הסכום שלך ומה חלק העמותה.
-      </div>
-    </div>
-  );
+/** The bite at each end of the perforation - the page's own ground, so the ticket looks torn. */
+function Notch({ className }: { className: string }) {
+  return <span aria-hidden className={cn("absolute w-6 h-6 rounded-full bg-ink-50 border border-ink-200", className)} />;
 }
 
-const STEPS: { n: string; title: string; body: string }[] = [
-  { n: "1", title: "בוחרת פרויקט", body: "קוראת מה בעל העסק צריך, מה הטכנולוגיות ומה התשלום." },
-  { n: "2", title: "מגישה מועמדות", body: "כמה שאלות קצרות, ולמה דווקא את. לוקח כמה דקות." },
-  { n: "3", title: "ראיון זום איתנו", body: "שיחה קצרה עם הצוות - על הפרויקט ועלייך." },
-  { n: "4", title: "נבחרת ומתחילות", body: "שיחת התנעה עם בעל העסק, ואנחנו איתך לאורך כל הדרך." },
-];
-
-/** The four steps of the arena, as a strip. */
-export function HowItWorks({ className }: { className?: string }) {
+/** Two soft lights on the dark ground - pink and indigo, drifting slowly. */
+export function Glow() {
   return (
-    <ol className={cn("grid grid-cols-2 lg:grid-cols-4 gap-2.5", className)} aria-label="איך זה עובד">
-      {STEPS.map((s) => (
-        <li key={s.n} className="relative bg-white border border-ink-200 rounded-[16px] px-4 pt-4 pb-3 shadow-sm overflow-hidden">
-          <span className="absolute -top-3 -end-1 font-display font-black text-[64px] leading-none text-ink-100 select-none" aria-hidden>
-            {s.n}
-          </span>
-          <div className="relative font-display font-black text-[14.5px] text-ink-1000">{s.title}</div>
-          <p className="relative text-[12.5px] text-ink-700 leading-relaxed mt-1">{s.body}</p>
-        </li>
-      ))}
-    </ol>
+    <>
+      <span aria-hidden className="oc-arena-drift absolute -top-24 -end-16 w-72 h-72 rounded-full bg-[radial-gradient(closest-side,rgba(224,65,141,0.5),transparent_72%)] pointer-events-none" />
+      <span aria-hidden className="oc-arena-drift absolute -bottom-32 start-1/4 w-96 h-96 rounded-full bg-[radial-gradient(closest-side,rgba(70,76,160,0.6),transparent_72%)] pointer-events-none [animation-delay:-6s]" />
+    </>
   );
 }

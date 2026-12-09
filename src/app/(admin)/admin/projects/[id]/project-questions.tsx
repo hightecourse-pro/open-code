@@ -84,7 +84,7 @@ function QuestionEditForm({ projectId, question, onClose }: { projectId: string;
       if (result.ok) onClose();
       return result;
     } catch {
-      return { error: "השמירה לא הגיעה לשרת - רענני את הדף ונסי שוב 💜" };
+      return { error: "השמירה לא הגיעה לשרת - רענני את הדף ונסי שוב." };
     }
   }, {});
   const [type, setType] = useState<FreelanceAnswerType>(question.answer_type);
@@ -129,7 +129,7 @@ export function ProjectQuestionsManager({ projectId, questions }: { projectId: s
       if (r.ok) setSeq((n) => n + 1);
       return r;
     } catch {
-      return { error: "השמירה לא הגיעה לשרת - רענני את הדף ונסי שוב 💜" };
+      return { error: "השמירה לא הגיעה לשרת - רענני את הדף ונסי שוב." };
     }
   }, {});
   const [editingId, setEditingId] = useState<string | null>(null);

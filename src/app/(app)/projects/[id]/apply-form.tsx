@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { HeartHandshake, Sparkles } from "lucide-react";
+import { HeartHandshake } from "lucide-react";
 import { Alert, Button, Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
 import { FormDraft } from "@/components/patterns/form-draft";
 import { formatNis, type PayView } from "@/lib/freelance";
@@ -30,16 +30,6 @@ export function ProjectApplyForm({ projectId, questions, pay, sharePercent }: { 
     <form action={action} className="flex flex-col gap-5" data-testid="project-apply-form">
       {/* Half-filled answers survive a hop to another page; a successful submit redirects and the draft ages out. */}
       <FormDraft storageKey={`draft:project:${projectId}`} remote />
-
-      <div className="flex gap-2.5 items-start bg-tint-indigo border border-[#C9D2F0] rounded-md p-3 px-4 text-[13.5px] text-ink-700">
-        <Sparkles size={18} className="text-brand-indigo shrink-0 mt-0.5" />
-        <span>
-          רגע לפני - כדאי לוודא שהפרופיל שלך מעודכן, כי הוא חלק ממה שנציג לבעל העסק.{" "}
-          <Link href="/profile" target="_blank" rel="noopener" className="text-brand-purple font-semibold">
-            לעדכון הפרופיל
-          </Link>
-        </span>
-      </div>
 
       {questions.map((q, i) => (
         <Field key={q.id} label={`${i + 1}. ${q.question}${q.required ? "" : " (רשות)"}`} htmlFor={q.answer_type === "multiselect" ? undefined : `q_${q.id}`}>
@@ -81,7 +71,7 @@ export function ProjectApplyForm({ projectId, questions, pay, sharePercent }: { 
       ))}
 
       <Field label={`${questions.length + 1}. למה דווקא את לפרויקט הזה?`} htmlFor="pitch">
-        <Textarea id="pitch" name="pitch" required placeholder="ניסיון רלוונטי, מה כבר בנית, איך היית ניגשת לפרויקט - זו ההזדמנות שלך לבלוט 💜" />
+        <Textarea id="pitch" name="pitch" required placeholder="ניסיון רלוונטי, מה כבר בנית, איך היית ניגשת לפרויקט" />
       </Field>
 
       <Field label={`${questions.length + 2}. קישור לעבודות שלך - GitHub, אתר או תיק עבודות (רשות)`} htmlFor="portfolio_url">
@@ -93,7 +83,7 @@ export function ProjectApplyForm({ projectId, questions, pay, sharePercent }: { 
         <div className="flex items-start gap-2.5 text-[13.5px] text-ink-900 leading-relaxed">
           <HeartHandshake size={18} className="text-brand-pink-deep shrink-0 mt-0.5" />
           <span>
-            <b className="font-display">{sharePercent}% מהתשלום על הפרויקט הולכים לעמותת קוד פתוח - על הליווי.</b>
+            <b className="font-display">{sharePercent}% מהתשלום - לעמותת קוד פתוח, על הליווי.</b>
             {pay ? (
               <>
                 {" "}
@@ -114,9 +104,17 @@ export function ProjectApplyForm({ projectId, questions, pay, sharePercent }: { 
 
       {state.error && <Alert variant="danger">{state.error}</Alert>}
 
-      <Button type="submit" disabled={pending || !ack} className="self-start" data-testid="project-apply-submit">
-        {pending ? "שולח את ההגשה…" : "שליחת ההגשה 💜"}
-      </Button>
+      <div className="flex items-center gap-4 flex-wrap">
+        <Button type="submit" disabled={pending || !ack} data-testid="project-apply-submit">
+          {pending ? "שולח את ההגשה…" : "שליחת ההגשה"}
+        </Button>
+        <span className="text-[12.5px] text-ink-500">
+          הפרופיל שלך מצורף להגשה ·{" "}
+          <Link href="/profile" target="_blank" rel="noopener" className="font-semibold text-brand-purple hover:underline">
+            לעדכון
+          </Link>
+        </span>
+      </div>
     </form>
   );
 }
