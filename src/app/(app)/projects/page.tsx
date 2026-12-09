@@ -84,7 +84,7 @@ export default async function ProjectsArenaPage() {
         </span>
         <div className="relative flex flex-wrap items-center gap-x-8 gap-y-4">
           <div className="flex-1 min-w-[260px]">
-            <div className="font-mono text-[11.5px] text-white/80">&lt;לקוח אמיתי · פרויקט אמיתי · תשלום אמיתי/&gt;</div>
+            <div className="font-mono text-[11.5px] text-white/80 whitespace-nowrap">&lt;פרויקט אמיתי · תשלום אמיתי/&gt;</div>
             <h2 className="font-display text-[26px] md:text-[32px] font-black leading-tight mt-1.5">
               העבודה הראשונה שלך בהייטק יכולה להתחיל מפרויקט אחד
             </h2>
