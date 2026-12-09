@@ -1,0 +1,214 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowRight, Building2, CalendarDays, ExternalLink, Lock } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { isSubscriber, requireCommunityAccess } from "@/lib/auth";
+import { Alert, Badge } from "@/components/ui";
+import { UpgradeCard } from "@/components/patterns/upgrade-prompt";
+import { ConfirmActionButton } from "@/components/patterns/confirm-action-button";
+import { APPLICATION_STATUS_MEMBER, PROJECT_STATUS_MEMBER, acceptsApplications, parseFreelanceAnswers, payView, showFreelanceAnswer } from "@/lib/freelance";
+import type { FreelanceProject } from "@/types/database";
+import { EngagementBadge, HowItWorks, PayBox, ShareNote } from "../shared";
+import { withdrawProjectApplication } from "../actions";
+import { ProjectApplyForm } from "./apply-form";
+
+export const metadata: Metadata = { title: "פרויקט בזירה" };
+export const dynamic = "force-dynamic";
+
+const WHEN = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Asia/Jerusalem" });
+
+/**
+ * One project: the brief as the team wrote it, the money with its split, and
+ * the door - the application form for a subscriber, the upgrade card for a
+ * free member, ״מה הגשתי״ with the status once she applied.
+ */
+export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ applied?: string; withdrawn?: string }> }) {
+  const [{ id }, { applied, withdrawn }] = await Promise.all([params, searchParams]);
+  const profile = await requireCommunityAccess();
+  const subscriber = isSubscriber(profile);
+  const supabase = await createClient();
+
+  // RLS: a draft or hidden project is the team's alone.
+  const { data: projectRaw } = await supabase.from("freelance_projects").select("*").eq("id", id).maybeSingle();
+  if (!projectRaw) notFound();
+  const project = projectRaw as FreelanceProject;
+
+  const [{ data: questions }, { data: mine }] = await Promise.all([
+    supabase
+      .from("freelance_project_questions")
+      .select("id, question, required, answer_type, options, sort_order")
+      .eq("project_id", id)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase.from("freelance_applications").select("id, status, answers, created_at").eq("project_id", id).eq("applicant_id", profile.id).maybeSingle(),
+  ]);
+  const qs = (questions ?? []).map((q) => ({
+    id: q.id,
+    question: q.question,
+    required: q.required !== false,
+    answer_type: q.answer_type,
+    options: Array.isArray(q.options) ? q.options.filter((o): o is string => typeof o === "string") : [],
+  }));
+  const pay = payView(project);
+  const open = acceptsApplications(project);
+  const myAnswers = mine ? parseFreelanceAnswers(mine.answers) : null;
+  const mentorWaiting = profile.role === "mentor" && profile.status !== "active";
+
+  return (
+    <div className="flex flex-col gap-5 max-w-[760px]">
+      <Link href="/projects" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-purple hover:underline self-start">
+        <ArrowRight size={15} /> חזרה לזירת הפרויקטים
+      </Link>
+
+      <div>
+        <span className="font-mono text-xs text-brand-pink-deep">&lt;פרויקט בזירה/&gt;</span>
+        <div className="flex items-center gap-2 flex-wrap mt-1.5">
+          <EngagementBadge engagement={project.engagement} percent={project.partner_percent} />
+          {project.status !== "open" && (
+            <Badge variant="gray" className="px-2.5 py-1 text-[11.5px]">
+              {PROJECT_STATUS_MEMBER[project.status]}
+            </Badge>
+          )}
+        </div>
+        <h1 className="font-display text-[28px] font-black text-ink-1000 mt-2 leading-tight">{project.title}</h1>
+        <p className="inline-flex items-center gap-1.5 text-[13.5px] text-ink-700 mt-1.5">
+          <Building2 size={14} className="text-brand-purple" /> {project.business_name || "בעל עסק מהקהילה"}
+          {project.duration_note && (
+            <>
+              <span className="text-ink-300">·</span>
+              <CalendarDays size={14} className="text-ink-500" /> {project.duration_note}
+            </>
+          )}
+        </p>
+        {project.summary && <p className="text-[15px] text-ink-900 leading-relaxed mt-2">{project.summary}</p>}
+      </div>
+
+      {applied === "1" && (
+        <Alert variant="success" title="ההגשה שלך נכנסה 🎉">
+          קיבלנו את ההגשה שלך לפרויקט. השלב הבא: ראיון זום קצר איתנו - נעדכן אותך כאן ובמייל 💜
+        </Alert>
+      )}
+      {withdrawn === "1" && <Alert variant="info">ההגשה שלך הוסרה. כל עוד הפרויקט פתוח - אפשר להגיש מחדש.</Alert>}
+
+      <PayBox pay={pay} size="full" />
+
+      {(project.description_html || project.description) && (
+        <section className="rounded-[18px] border border-ink-200 bg-white p-6 shadow-sm" data-testid="project-brief">
+          <h2 className="font-display text-lg font-bold text-ink-1000 mb-3">מה נדרש בפרויקט</h2>
+          {project.description_html ? (
+            <div
+              dir="rtl"
+              className={[
+                "font-body text-[15px] leading-relaxed text-ink-900",
+                "[&_ul]:list-disc [&_ul]:ps-5 [&_ul]:my-1.5 [&_ol]:list-decimal [&_ol]:ps-5 [&_ol]:my-1.5",
+                "[&_h3]:font-display [&_h3]:font-bold [&_h3]:text-base [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-brand-purple",
+                "[&_a]:text-brand-purple [&_a]:underline",
+                "[&_p]:my-1.5 [&_b]:text-ink-1000 [&_strong]:text-ink-1000",
+              ].join(" ")}
+              dangerouslySetInnerHTML={{ __html: project.description_html }}
+            />
+          ) : (
+            <p className="t-body whitespace-pre-line text-ink-900">{project.description}</p>
+          )}
+          {project.tech_tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-4">
+              {project.tech_tags.map((t) => (
+                <Badge key={t} variant="tech" className="px-2.5 py-0.5 text-[11.5px]">
+                  {t}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      <ShareNote />
+
+      {/* ── the door ── */}
+      {mine && myAnswers ? (
+        <section className="rounded-[18px] border border-[#DDC9EC] bg-white p-6 shadow-sm flex flex-col gap-3" data-testid="my-project-application">
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <h2 className="font-display text-lg font-bold text-ink-1000">ההגשה שלך</h2>
+            <span className="text-[12.5px] text-ink-500">הוגשה {WHEN.format(new Date(mine.created_at))}</span>
+            <span className={`ms-auto font-bold text-[14px] ${APPLICATION_STATUS_MEMBER[mine.status].cls}`} data-testid="my-project-status">
+              {APPLICATION_STATUS_MEMBER[mine.status].label}
+            </span>
+          </div>
+          {mine.status === "interview" && (
+            <Alert variant="info" title="ראיון זום 🎯">
+              הצוות יתאם איתך את המועד בימים הקרובים - שיחה קצרה על הפרויקט ועלייך. אם יש לך שאלה לפני, אפשר לפנות אלינו מהכפתור הצף.
+            </Alert>
+          )}
+          {mine.status === "chosen" && (
+            <Alert variant="success" title="נבחרת לפרויקט 🎉">
+              מזל טוב! הצוות ייצור איתך קשר להתנעה - היכרות עם בעל העסק, הסכם ולוח זמנים. אנחנו איתך לאורך כל הפרויקט.
+            </Alert>
+          )}
+          <dl className="flex flex-col gap-2.5 text-[14px]">
+            {qs.map((q) => (
+              <div key={q.id}>
+                <dt className="font-semibold text-ink-700 text-[12.5px]">{q.question}</dt>
+                <dd className="text-ink-900 whitespace-pre-line">{showFreelanceAnswer(myAnswers[q.id])}</dd>
+              </div>
+            ))}
+            <div>
+              <dt className="font-semibold text-ink-700 text-[12.5px]">למה דווקא את</dt>
+              <dd className="text-ink-900 whitespace-pre-line">{showFreelanceAnswer(myAnswers.pitch)}</dd>
+            </div>
+            {typeof myAnswers.portfolio_url === "string" && (
+              <div>
+                <dt className="font-semibold text-ink-700 text-[12.5px]">העבודות שלך</dt>
+                <dd>
+                  <a href={myAnswers.portfolio_url} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center gap-1 text-brand-purple font-semibold underline break-all">
+                    {myAnswers.portfolio_url} <ExternalLink size={12} />
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
+          {mine.status === "submitted" && open && (
+            <ConfirmActionButton
+              action={async () => {
+                "use server";
+                await withdrawProjectApplication(project.id);
+              }}
+              message="להסיר את ההגשה לפרויקט הזה? היא תימחק לגמרי - ותמיד אפשר להגיש מחדש כל עוד הפרויקט פתוח."
+              className="self-start text-[13px] font-semibold text-ink-500 hover:text-danger underline"
+            >
+              הסרת ההגשה שלי
+            </ConfirmActionButton>
+          )}
+        </section>
+      ) : !subscriber ? (
+        <UpgradeCard
+          title="ההגשה לפרויקט פתוחה למנויות הקהילה"
+          body="את מוזמנת לקרוא על הפרויקט. כדי להגיש מועמדות, להתראיין בזום ולהיבחר - צריך מנוי פעיל."
+          mentorWaiting={mentorWaiting}
+        />
+      ) : !open ? (
+        <section className="rounded-[18px] border border-ink-300 bg-ink-50 px-5 py-4 flex items-center gap-3 text-[13.5px] text-ink-900" data-testid="project-not-open">
+          <Lock size={17} className="text-ink-700 shrink-0" />
+          <span>
+            <b>{project.status === "interviews" ? "ההגשות לפרויקט הזה נסגרו - הצוות בראיונות." : "הפרויקט הזה נסגר."}</b> הזירה ממשיכה -{" "}
+            <Link href="/projects" className="font-semibold text-brand-purple underline">
+              לפרויקטים הפתוחים
+            </Link>
+          </span>
+        </section>
+      ) : (
+        <section className="rounded-[18px] border border-ink-200 bg-white p-6 shadow-sm flex flex-col gap-5">
+          <div>
+            <h2 className="font-display text-lg font-bold text-ink-1000">הגשת מועמדות לפרויקט</h2>
+            <p className="text-[13.5px] text-ink-700 mt-1">
+              כמה שאלות קצרות ולמה דווקא את. אחרי ההגשה נזמן אותך לראיון זום קצר, ואחריו נבחר.
+            </p>
+          </div>
+          <ProjectApplyForm projectId={project.id} questions={qs} pay={pay} sharePercent={project.community_share_percent} />
+        </section>
+      )}
+
+      <HowItWorks />
+    </div>
+  );
+}

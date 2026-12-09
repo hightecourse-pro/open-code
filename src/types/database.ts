@@ -61,6 +61,11 @@ export type JobKind = "immediate" | "practicum_placement" | "practicum_percent" 
 export type JobPipelineStatus = "draft" | "published" | "candidates_sent" | "interviews" | "hired" | "hired_direct" | "closed_no_hire";
 /** How a required job question is answered - like Google Forms field types. */
 export type QuestionAnswerType = "paragraph" | "number" | "select" | "multiselect" | "file";
+/** זירת הפרויקטים (9/12): the project questions take every answer type except a document. */
+export type FreelanceAnswerType = "paragraph" | "number" | "select" | "multiselect";
+export type FreelanceEngagement = "one_time" | "partner";
+export type FreelanceProjectStatus = "draft" | "open" | "interviews" | "chosen" | "closed";
+export type FreelanceApplicationStatus = "submitted" | "interview" | "chosen" | "declined";
 export type ClientCrmStatus = "initial_call" | "materials_sent" | "job_active" | "hired";
 
 type Timestamps = { created_at: string; updated_at: string };
@@ -2113,6 +2118,25 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["arena_questions"]["Insert"]>;
         Relationships: [];
       };
+      /** זירת הפרויקטים (9/12): a business owner's project the team opens for subscribers. */
+      freelance_projects: {
+        Row: { id: string; title: string; business_name: string; summary: string; description_html: string | null; description: string; tech_tags: string[]; engagement: FreelanceEngagement; fee_amount: number | null; partner_percent: number | null; monthly_amount: number | null; community_share_percent: number; duration_note: string | null; status: FreelanceProjectStatus; is_visible: boolean; published_at: string | null; closed_at: string | null; chosen_application_id: string | null; created_by: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; title: string; business_name?: string; summary?: string; description_html?: string | null; description?: string; tech_tags?: string[]; engagement?: FreelanceEngagement; fee_amount?: number | null; partner_percent?: number | null; monthly_amount?: number | null; community_share_percent?: number; duration_note?: string | null; status?: FreelanceProjectStatus; is_visible?: boolean; published_at?: string | null; closed_at?: string | null; chosen_application_id?: string | null; created_by?: string | null; created_at?: string; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["freelance_projects"]["Insert"]>;
+        Relationships: [];
+      };
+      freelance_project_questions: {
+        Row: { id: string; project_id: string; question: string; answer_type: FreelanceAnswerType; options: Json | null; required: boolean; sort_order: number; created_at: string };
+        Insert: { id?: string; project_id: string; question: string; answer_type?: FreelanceAnswerType; options?: Json | null; required?: boolean; sort_order?: number; created_at?: string };
+        Update: Partial<Database["public"]["Tables"]["freelance_project_questions"]["Insert"]>;
+        Relationships: [];
+      };
+      freelance_applications: {
+        Row: { id: string; project_id: string; applicant_id: string; answers: Json; status: FreelanceApplicationStatus; admin_note: string | null; status_changed_at: string | null; status_email_sent_at: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; project_id: string; applicant_id: string; answers?: Json; status?: FreelanceApplicationStatus; admin_note?: string | null; status_changed_at?: string | null; status_email_sent_at?: string | null; created_at?: string; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["freelance_applications"]["Insert"]>;
+        Relationships: [];
+      };
       email_opt_outs: {
         Row: {
           email: string;
@@ -3098,6 +3122,9 @@ export interface Database {
 
 // Convenience row aliases
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+export type FreelanceProject = Database["public"]["Tables"]["freelance_projects"]["Row"];
+export type FreelanceProjectQuestion = Database["public"]["Tables"]["freelance_project_questions"]["Row"];
+export type FreelanceApplication = Database["public"]["Tables"]["freelance_applications"]["Row"];
 export type Post = Database["public"]["Tables"]["posts"]["Row"];
 export type ConfigQuestion = Database["public"]["Tables"]["config_questions"]["Row"];
 export type ConfigTaxonomy = Database["public"]["Tables"]["config_taxonomies"]["Row"];

@@ -1472,3 +1472,67 @@ export function leaveConfirmEmail(confirmUrl: string, reason: string): BuiltEmai
     }),
   };
 }
+
+// ---------------------------------------------------------------- זירת הפרויקטים (9/12)
+
+/** Right after a subscriber applies to a project in the projects arena. */
+export function projectApplyConfirmationEmail(name: string | undefined, projectTitle: string, url: string): BuiltEmail {
+  return {
+    subject: `קיבלנו את ההגשה שלך לפרויקט ${projectTitle} 💜`,
+    html: renderEmail({
+      heading: "ההגשה שלך בזירת הפרויקטים נכנסה 💜",
+      lines: [
+        `${name ? `היי ${escapeHtml(name)}, ` : ""}ההגשה שלך לפרויקט <b>${escapeHtml(projectTitle)}</b> הוגשה בהצלחה 🎉`,
+        "אנחנו עוברות על כל הגשה באופן אישי. השלב הבא הוא ראיון זום קצר איתנו - נעדכן אותך כאן ובמייל.",
+      ],
+      ctaText: "לפרטי ההגשה שלי",
+      ctaUrl: url,
+    }),
+  };
+}
+
+/** The team invited her to the Zoom interview on a project. */
+export function projectInterviewEmail(name: string | undefined, projectTitle: string, url: string, note?: string | null): BuiltEmail {
+  const lines = [
+    `${name ? `היי ${escapeHtml(name)}, ` : ""}ההגשה שלך לפרויקט <b>${escapeHtml(projectTitle)}</b> עברה לשלב הראיון 🎯`,
+    "ניפגש בזום לשיחה קצרה על הפרויקט ועלייך - נתאם איתך את המועד בימים הקרובים.",
+  ];
+  if (note?.trim()) lines.push(`מהצוות: ${escapeHtml(note.trim())}`);
+  return {
+    subject: `מזמינות אותך לראיון זום על הפרויקט ${projectTitle} 🎯`,
+    html: renderEmail({ heading: "מזמינות אותך לראיון זום 🎯", lines, ctaText: "לפרטי הפרויקט", ctaUrl: url }),
+  };
+}
+
+/** She was chosen for the project. */
+export function projectChosenEmail(name: string | undefined, projectTitle: string, url: string, sharePercent: number): BuiltEmail {
+  return {
+    subject: `נבחרת לפרויקט ${projectTitle}! 🎉`,
+    html: renderEmail({
+      heading: "מזל טוב - נבחרת לפרויקט! 🎉",
+      lines: [
+        `${name ? `${escapeHtml(name)}, ` : ""}מכל ההגשות לפרויקט <b>${escapeHtml(projectTitle)}</b> - נבחרת את.`,
+        "הצוות ייצור איתך קשר להתנעה: היכרות עם בעל העסק, הסכם ולוח זמנים. אנחנו איתך לאורך כל הפרויקט.",
+      ],
+      ctaText: "לפרטי הפרויקט",
+      ctaUrl: url,
+      footnote: `תזכורת: ${sharePercent}% מהתשלום על הפרויקט הם לעמותה על הליווי - כפי שאישרת בהגשה.`,
+    }),
+  };
+}
+
+/** The project went to another applicant. */
+export function projectNotChosenEmail(name: string | undefined, projectTitle: string, arenaUrl: string): BuiltEmail {
+  return {
+    subject: `עדכון על הפרויקט ${projectTitle}`,
+    html: renderEmail({
+      heading: "עדכון מזירת הפרויקטים",
+      lines: [
+        `${name ? `היי ${escapeHtml(name)}, ` : ""}הפעם הפרויקט <b>${escapeHtml(projectTitle)}</b> הלך למועמדת אחרת.`,
+        "תודה שהגשת - ההגשה שלך נראתה, והזירה ממשיכה. הפרויקט הבא כבר בדרך 💜",
+      ],
+      ctaText: "לזירת הפרויקטים",
+      ctaUrl: arenaUrl,
+    }),
+  };
+}
