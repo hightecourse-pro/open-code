@@ -105,7 +105,11 @@ export function ProjectApplyForm({ projectId, questions, pay, sharePercent }: { 
             )}
           </span>
         </div>
-        <Checkbox name="ack_share" checked={ack} onChange={(e) => setAck(e.target.checked)} label={<span className="font-semibold">קראתי ואני מאשרת</span>} data-testid="project-ack-box" />
+        {/* The box itself carries no name: FormDraft restores named checkboxes straight into the DOM
+            (past React's state) and the two would disagree after a withdraw-and-reapply. The field the
+            server reads is the hidden input, rendered only while the box is ticked. */}
+        <Checkbox checked={ack} onChange={(e) => setAck(e.target.checked)} label={<span className="font-semibold">קראתי ואני מאשרת</span>} data-testid="project-ack-box" />
+        {ack && <input type="hidden" name="ack_share" value="1" />}
       </div>
 
       {state.error && <Alert variant="danger">{state.error}</Alert>}
