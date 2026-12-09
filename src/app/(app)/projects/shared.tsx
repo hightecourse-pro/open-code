@@ -29,6 +29,8 @@ export function EngagementLabel({ engagement, percent, light, className }: { eng
  * torn off along a perforation; on the project page a wide dark band.
  */
 export function PayStub({ pay, size, children, className }: { pay: PayView | null; size: "card" | "full"; children?: ReactNode; className?: string }) {
+  // The big figure is the amount alone; ״לחודש״ joins the caption so the figure never wraps.
+  const caption = pay ? (pay.per === "לחודש" ? `${pay.per} · ${pay.caption}` : pay.caption) : "";
   if (size === "full") {
     return (
       <div className={cn("relative overflow-hidden rounded-[22px] bg-ink-1000 text-white px-6 py-5 flex flex-wrap items-center gap-x-8 gap-y-4", className)} data-testid="project-pay">
@@ -37,9 +39,9 @@ export function PayStub({ pay, size, children, className }: { pay: PayView | nul
           <>
             <div className="relative">
               <div className="font-display font-black text-[40px] leading-none tabular-nums" dir="ltr">
-                {pay.headline}
+                {formatNis(pay.total)}
               </div>
-              <div className="text-[13px] text-white/70 mt-1.5">{pay.caption}</div>
+              <div className="text-[13px] text-white/70 mt-1.5">{caption}</div>
             </div>
             <span aria-hidden className="relative hidden sm:block h-10 w-px bg-white/20" />
             <div className="relative">
@@ -81,9 +83,9 @@ export function PayStub({ pay, size, children, className }: { pay: PayView | nul
         <>
           <div>
             <div className="font-display font-black text-[30px] leading-none tabular-nums" dir="ltr">
-              {pay.headline}
+              {formatNis(pay.total)}
             </div>
-            <div className="text-[12.5px] text-white/70 mt-1">{pay.caption}</div>
+            <div className="text-[12.5px] text-white/70 mt-1">{caption}</div>
           </div>
           <div className="border-t border-white/15 pt-2.5 flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-3">
