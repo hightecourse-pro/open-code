@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { raiseAlert } from "@/lib/alerts";
 import { appEnv, isProductionEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { cancelEndedSubscriptions, deactivateSubscription } from "@/lib/payments/subscription";
+import { cancelEndedSubscriptions, deactivateSubscription, kevaIdsFor } from "@/lib/payments/subscription";
+import { freezeKeva, kevaStates } from "@/lib/payments/keva-freeze";
 import { sendResendEmail } from "@/lib/email/resend";
 import { subscriptionEndedEmail, subscriptionEndingSoonEmail, subscriptionLapsedAfterFailedChargeEmail } from "@/lib/email/templates";
 import { backToEligible, hebDateLine, isEmailDay, shiftDay, ymdIL } from "@/lib/il-calendar";
@@ -22,6 +23,8 @@ import { processShareQueue } from "@/lib/drive-shares";
  *      hours while her charge was on its way: ״צריך שלא יהיה תקופה מושהית
  *      אם לא ביטלה דרך המערכת״); from the fourth day without a charge the
  *      team gets an alert instead, and pauses by hand if she really stopped.
+ *   2c. A standing order still live after a cancel - the cancel's own freeze
+ *      failed - is frozen tonight (the owner, 13/12), a few per run.
  *   3. The "המנוי הסתיים" email - on the first email-eligible day after the
  *      block (never on Shabbat/chag).
  *
@@ -33,6 +36,10 @@ export const maxDuration = 60;
 
 /** A renewing subscription whose period ended this many days ago without a charge is flagged to the team. */
 const UNPAID_ALERT_DAYS = 3;
+/** Standing orders frozen per night, how many cancelled members are looked at, and how many failed nights end the retries. */
+const KEVA_RETRY_PER_RUN = 10;
+const KEVA_RETRY_SCAN = 40;
+const KEVA_RETRY_MAX_FAILS = 3;
 
 function authorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
@@ -194,6 +201,56 @@ export async function GET(request: Request) {
     return failedRecently.has(profileId) ? subscriptionLapsedAfterFailedChargeEmail(first) : subscriptionEndedEmail(first);
   };
 
+  // ------------------------------ standing orders left live after a cancel
+  // (the owner, 13/12: ״כל התהליך של ביטול המנוי לא אוטומטי״): a member who
+  // cancelled - herself (a live row marked canceled_at) or by the team (a
+  // canceled row of the last 60 days) - and holds no renewing row, whose
+  // newest keva the app never froze: the cancel's own DisableKeva failed (no
+  // API key yet, Nedarim down). Tonight tries again, a few per run. A keva
+  // Nedarim itself limited (end_date - the 14/9 sync; she never cancelled) is
+  // never touched. Live pending cancels first - they charge soonest.
+  const kevaRetry: { profileId: string; kevaId: string }[] = [];
+  try {
+    const [{ data: pendingRows }, { data: endedRecently }] = await Promise.all([
+      admin
+        .from("subscriptions")
+        .select("profile_id")
+        .in("status", ["active", "trialing", "past_due"])
+        .not("canceled_at", "is", null)
+        .order("canceled_at", { ascending: false })
+        .limit(200),
+      admin
+        .from("subscriptions")
+        .select("profile_id")
+        .eq("status", "canceled")
+        .gt("canceled_at", new Date(now.getTime() - 60 * 86_400_000).toISOString())
+        .order("canceled_at", { ascending: false })
+        .limit(200),
+    ]);
+    const cancelledIds = [...new Set([...(pendingRows ?? []), ...(endedRecently ?? [])].map((s) => s.profile_id))];
+    const { data: renewingRows } = cancelledIds.length
+      ? await admin
+          .from("subscriptions")
+          .select("profile_id")
+          .in("profile_id", cancelledIds)
+          .in("status", ["active", "trialing", "past_due"])
+          .is("canceled_at", null)
+      : { data: [] as { profile_id: string }[] };
+    const renewing = new Set((renewingRows ?? []).map((s) => s.profile_id));
+    for (const profileId of cancelledIds.filter((id) => !renewing.has(id)).slice(0, KEVA_RETRY_SCAN)) {
+      if (kevaRetry.length >= KEVA_RETRY_PER_RUN) break;
+      const [kevaId] = await kevaIdsFor(profileId);
+      if (!kevaId) continue;
+      const [state] = await kevaStates([kevaId]);
+      if (state.frozenAt || state.endDate) continue;
+      kevaRetry.push({ profileId, kevaId });
+    }
+  } catch (e) {
+    console.error("[subscriptions] keva retry scan failed:", e);
+  }
+  // Production only (staging shares the real Nedarim account), and only once the API key exists.
+  const kevaRetryNote = !isProductionEnv() ? "not_production" : !process.env.NEDARIM_API_PASSWORD ? "no_api_key" : "on";
+
   if (dryRun) {
     const preview = new URL(request.url).searchParams.get("preview") === "1";
     return NextResponse.json({
@@ -202,6 +259,8 @@ export async function GET(request: Request) {
       emailDay,
       expiring: ids.length,
       unpaid: unpaidRows.length,
+      kevaRetryCandidates: kevaRetry.length,
+      kevaRetry: kevaRetryNote,
       stillCovered: [...stillCovered],
       remindersDue: reminderDue.length,
       endedEmailsDue: (endedUnmailed ?? []).length,
@@ -298,6 +357,50 @@ export async function GET(request: Request) {
       unpaidAlerts++;
     } catch (e) {
       console.error("[subscriptions] unpaid alert failed:", s.profile_id, e);
+    }
+  }
+
+  // 2c. freeze the standing orders found above. Three failed nights are
+  // enough: the alert stands, the knocking stops; a later success marks the
+  // failure alert read.
+  let kevaFrozenLate = 0;
+  let kevaFreezeFailed = 0;
+  if (kevaRetryNote === "on") {
+    for (const { profileId, kevaId } of kevaRetry) {
+      try {
+        const failKey = `keva-freeze-failed:${kevaId}`;
+        const { data: prior } = await admin.from("admin_alerts").select("count").eq("dedupe_key", failKey).maybeSingle();
+        const fails = prior?.count ?? 0;
+        if (fails >= KEVA_RETRY_MAX_FAILS) continue;
+        const r = await freezeKeva(kevaId, "retry");
+        const { data: who } = await admin.from("profiles").select("full_name").eq("id", profileId).maybeSingle();
+        const name = who?.full_name ?? "חברה";
+        if (r.ok) {
+          kevaFrozenLate++;
+          if (fails > 0) await admin.from("admin_alerts").update({ read_at: now.toISOString() }).eq("dedupe_key", failKey);
+          await raiseAlert({
+            kind: "keva_frozen_late",
+            severity: "info",
+            title: `הוראת הקבע ${kevaId} של ${name} הוקפאה בנדרים בניסיון חוזר`,
+            body: `הביטול שלה נרשם אצלנו, אבל ההקפאה לא הצליחה בזמנו. הלילה זה הסתדר (תשובת נדרים: ${r.detail.slice(0, 160)}).`,
+            context: { profileId, kevaId },
+            dedupeKey: `keva-late:${kevaId}`,
+          });
+        } else {
+          kevaFreezeFailed++;
+          const left = KEVA_RETRY_MAX_FAILS - fails - 1;
+          await raiseAlert({
+            kind: "keva_freeze_failed",
+            severity: "warning",
+            title: `הוראת הקבע ${kevaId} של ${name} עדיין לא הוקפאה - לבדוק בנדרים`,
+            body: `ביטלה את המנוי, וההקפאה האוטומטית נכשלה שוב (${r.detail.slice(0, 160)}). ${left > 0 ? `הקרון ינסה עוד ${left} לילות.` : "זה היה הניסיון האחרון - מכאן זה ידני."} אם היא כבר מוקפאת בנדרים - סמני את ההתראה כנקראה.`,
+            context: { profileId, kevaId },
+            dedupeKey: failKey,
+          });
+        }
+      } catch (e) {
+        console.error("[subscriptions] keva retry failed:", kevaId, e);
+      }
     }
   }
 
@@ -430,6 +533,10 @@ export async function GET(request: Request) {
     emailDay,
     expired: expiredCount,
     unpaidAlerts,
+    kevaRetry: kevaRetryNote,
+    kevaRetryCandidates: kevaRetry.length,
+    kevaFrozenLate,
+    kevaFreezeFailed,
     leftoverRowsClosed,
     endedMailsSuppressed,
     remindersSent,

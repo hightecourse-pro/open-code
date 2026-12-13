@@ -3270,10 +3270,11 @@ export async function saveInboxSettings(formData: FormData): Promise<void> {
 /**
  * Cancel a member's subscription from OUR side (the owner, 3/9: "לבטל מנוי
  * מהמערכת, כשתשלום נכשל למשל"): subscription rows → canceled, tier → free,
- * Drive access queued for revoke. Nedarim is NOT touched here - the standing
- * order has its own buttons.
+ * Drive access queued for revoke - and, since 13/12 (the owner: ״כל התהליך
+ * של ביטול המנוי לא אוטומטי״), her newest standing order frozen at Nedarim in
+ * the same breath. A failed freeze is a red alert, never silence.
  */
-export async function adminCancelSubscription(profileId: string): Promise<{ error?: string }> {
+export async function adminCancelSubscription(profileId: string): Promise<{ error?: string; kevaLine?: string }> {
   const me = await requireRole("admin");
   const admin = createAdminClient();
 
@@ -3292,19 +3293,28 @@ export async function adminCancelSubscription(profileId: string): Promise<{ erro
     console.error("[admin cancel] drive revoke queue failed:", e);
   }
 
+  // The standing order goes with the membership: freeze her newest keva now.
+  const { kevaIdsFor } = await import("@/lib/payments/subscription");
+  const { freezeKeva, kevaFreezeLine } = await import("@/lib/payments/keva-freeze");
+  const kevaIds = await kevaIdsFor(profileId);
+  const frozen = kevaIds[0] ? await freezeKeva(kevaIds[0], "admin_cancel") : null;
+  const kevaOk = !!frozen?.ok;
+  const kevaLine = kevaFreezeLine(kevaIds[0] ?? null, frozen, { retries: true });
+
   const { data: who } = await admin.from("profiles").select("full_name").eq("id", profileId).maybeSingle();
   await raiseAlert({
     kind: "subscription_admin_canceled",
-    severity: "warning",
-    title: `המנוי של ${who?.full_name ?? profileId} בוטל ידנית`,
-    body: `בוטל על ידי חברת צוות מתוך המערכת. אם יש הוראת קבע פעילה בנדרים - יש לטפל בה בנפרד (כפתורי ההו"ק בעמוד החברה).`,
+    severity: kevaOk ? "warning" : "critical",
+    title: `המנוי של ${who?.full_name ?? profileId} בוטל ידנית${kevaOk ? "" : " - לבדוק את הוראת הקבע בנדרים"}`,
+    body: `בוטל על ידי חברת צוות מתוך המערכת. ${kevaLine}`,
+    context: { profileId, kevaIds },
     dedupeKey: `admin-cancel-${profileId}`,
   });
 
-  console.log("[admin cancel] subscription canceled", { profileId, by: me.id });
+  console.log("[admin cancel] subscription canceled", { profileId, by: me.id, kevaOk });
   revalidatePath(`/admin/members/${profileId}`);
   revalidatePath("/admin/members");
-  return {};
+  return { kevaLine };
 }
 
 /**
@@ -3317,8 +3327,15 @@ export async function adminKevaAction(
   action: "DisableKeva" | "EnableKevaNew" | "DeleteKeva"
 ): Promise<{ ok: boolean; detail: string }> {
   const me = await requireRole("admin");
-  const { nedarimKevaAction } = await import("@/lib/payments/nedarim");
-  const result = await nedarimKevaAction(action, kevaId);
+  // Through the registry, so the member page knows what was done; a manual
+  // freeze is forced - the admin asked for the call itself.
+  const { freezeKeva, unfreezeKeva, deleteKeva } = await import("@/lib/payments/keva-freeze");
+  const result =
+    action === "DisableKeva"
+      ? await freezeKeva(kevaId, "admin_button", { force: true })
+      : action === "EnableKevaNew"
+        ? await unfreezeKeva(kevaId)
+        : await deleteKeva(kevaId);
   console.log("[keva]", action, kevaId, "by", me.id, "→", result.ok, result.detail.slice(0, 120));
   await raiseAlert({
     kind: "keva_action",

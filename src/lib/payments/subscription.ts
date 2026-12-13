@@ -3,7 +3,7 @@ import { raiseAlert } from "@/lib/alerts";
 import { queueRevokeAll } from "@/lib/drive-shares";
 import { buildPlans } from "./plans";
 import { getPricingAdmin } from "./pricing";
-import { nedarimKevaAction } from "./nedarim";
+import { freezeKeva, kevaFreezeLine } from "./keva-freeze";
 import { formatDateHe } from "./course-lock-text";
 import type { SubscriptionPlan } from "@/types/database";
 
@@ -77,15 +77,10 @@ export async function activateSubscription(input: ActivateInput) {
         raw: (input.raw ?? null) as never,
       });
       const kevaId = ((input.raw as Record<string, unknown> | null)?.KevaId as string | undefined) ?? null;
-      let kevaLine = "לא הגיע מזהה הוראת קבע עם החיוב - לבטל ידנית בנדרים.";
-      let kevaOk = false;
-      if (kevaId) {
-        const r = await nedarimKevaAction("DisableKeva", String(kevaId));
-        kevaOk = r.ok;
-        kevaLine = r.ok
-          ? `הוראת הקבע ${kevaId} הוקפאה עכשיו בנדרים ✓`
-          : `הקפאת הוראת הקבע ${kevaId} נכשלה (${r.detail.slice(0, 160)}) - לבטל ידנית בנדרים!`;
-      }
+      // The keva evidently just charged - whatever we recorded, it is live: force the call.
+      const frozen = kevaId ? await freezeKeva(String(kevaId), "charged_after_cancel", { force: true }) : null;
+      const kevaOk = !!frozen?.ok;
+      const kevaLine = kevaId ? kevaFreezeLine(String(kevaId), frozen, { retries: true }) : "לא הגיע מזהה הוראת קבע עם החיוב - לבטל ידנית בנדרים.";
       const { data: who } = await admin.from("profiles").select("full_name").eq("id", input.profileId).maybeSingle();
       const nis = new Intl.NumberFormat("he-IL").format(amount / 100);
       const endText = pending.current_period_end ? formatDateHe(pending.current_period_end) : "-";
@@ -125,11 +120,17 @@ export async function activateSubscription(input: ActivateInput) {
   const subscriptionId: string | null = (rpcId as string | null) ?? null;
 
   // Card replacement (the owner, 1/9): a NEW standing order for a member who
-  // already has one means the OLD keva must be canceled in the Nedarim
-  // console - Nedarim exposes no cancel API, so the alert is the handoff.
+  // already has one means the OLD keva must stop - otherwise both cards keep
+  // being charged (טובה זק, 1/9). Since 13/12 the old one is frozen right
+  // here (DisableKeva, through the registry); the alert reports it and is red
+  // only when Nedarim refused. Runs once per keva - the registry knows every
+  // keva whose callback we processed - not again on every monthly charge.
   // Detected BEFORE recording the new payment, off the previous newest one.
   const newKeva = ((input.raw as Record<string, unknown> | null)?.KevaId as string | undefined) ?? null;
-  if (newKeva) {
+  const { data: knownKeva } = newKeva
+    ? await admin.from("nedarim_kevas").select("keva_id").eq("keva_id", String(newKeva)).maybeSingle()
+    : { data: null };
+  if (newKeva && !knownKeva) {
     // EVERY keva id we ever saw for her - raw.KevaId when the webhook carried
     // it, and the digits of "keva-X"/"nedarim-keva-X" provider ids (the
     // imported Nedarim list stores ONLY those - טובה זק's original keva had
@@ -152,6 +153,13 @@ export async function activateSubscription(input: ActivateInput) {
     known.delete(newKeva);
     const oldKeva = known.size > 0 ? [...known].join(", ") : null;
     if (oldKeva) {
+      const lines: string[] = [];
+      let allOk = true;
+      for (const k of known) {
+        const r = await freezeKeva(k, "card_replaced");
+        if (!r.ok) allOk = false;
+        lines.push(kevaFreezeLine(k, r, { retries: false }));
+      }
       const { data: who } = await admin
         .from("profiles")
         .select("full_name")
@@ -159,9 +167,9 @@ export async function activateSubscription(input: ActivateInput) {
         .maybeSingle();
       await raiseAlert({
         kind: "keva_replaced",
-        severity: "critical",
-        title: `${who?.full_name ?? "חברה"} החליפה כרטיס אשראי - לבטל את הקבע הישן ${oldKeva} בנדרים`,
-        body: `הוקמה הוראת קבע חדשה (${newKeva}) במקום הישנה (${oldKeva}). את הישנה חייבים לבטל ידנית בקונסולת נדרים - אחרת הכרטיס הישן ימשיך להיות מחויב במקביל.`,
+        severity: allOk ? "warning" : "critical",
+        title: `${who?.full_name ?? "חברה"} החליפה כרטיס אשראי - הקבע הישן ${oldKeva} ${allOk ? "הוקפא אוטומטית" : "לא הוקפא - לבטל בנדרים"}`,
+        body: `הוקמה הוראת קבע חדשה (${newKeva}) במקום הישנה (${oldKeva}). ${lines.join(" ")}${allOk ? "" : " אחרת הכרטיס הישן ימשיך להיות מחויב במקביל."}`,
         context: { profileId: input.profileId, oldKeva, newKeva },
         dedupeKey: `keva-replace:${newKeva}`,
       });
@@ -176,11 +184,6 @@ export async function activateSubscription(input: ActivateInput) {
   if (newKeva) {
     try {
       const rawRec = input.raw as Record<string, string> | null;
-      const { data: knownKeva } = await admin
-        .from("nedarim_kevas")
-        .select("keva_id")
-        .eq("keva_id", String(newKeva))
-        .maybeSingle();
       if (knownKeva) {
         await admin
           .from("nedarim_kevas")

@@ -77,6 +77,12 @@ function actionFor(a: AlertItem): { href: string; label: string } | null {
         : { href: "/admin/payments", label: "למסך התשלומים" };
     case "subscription_cancel_requested":
     case "subscription_cancel_reverted":
+    case "subscription_admin_canceled":
+    case "charged_after_cancel":
+    case "course_resumed_membership":
+    case "keva_replaced":
+    case "keva_frozen_late":
+    case "keva_freeze_failed":
       return ctx.profileId
         ? { href: `/admin/members/${ctx.profileId}`, label: "לדף שלה" }
         : null;
