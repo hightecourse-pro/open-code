@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { nedarimKevaAction } from "./nedarim";
+import { KEVA_STATUS_LABEL, nedarimKevaAction, nedarimKevaInfo } from "./nedarim";
 
 /**
  * The app's own hand on Nedarim's standing orders (the owner, 13/12: ״כל
@@ -20,7 +20,9 @@ export type FreezeSource =
   | "charged_after_cancel"
   | "retry"
   | "admin_button"
-  | "sweep";
+  | "sweep"
+  | "nedarim_deleted"
+  | "nedarim_frozen";
 
 export interface KevaState {
   kevaId: string;
@@ -33,7 +35,7 @@ export interface KevaResult {
   ok: boolean;
   detail: string;
   /** Nothing was sent to Nedarim: we already froze it, or Nedarim itself limited it (end_date). */
-  skipped?: "frozen" | "ended";
+  skipped?: "frozen" | "ended" | "deleted";
 }
 
 const DAY = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Asia/Jerusalem" });
@@ -69,15 +71,32 @@ export async function freezeKeva(kevaId: string, source: FreezeSource, opts: { f
       return { ok: true, skipped: "ended", detail: `הוראת הקבע ${kevaId} מוגבלת מראש בנדרים (עד ${DAY.format(new Date(known.end_date))}) - לא נגענו בה.` };
     }
   }
+  // Nedarim's own word first (13/12): an order the team already deleted or
+  // froze by hand is remembered, not knocked on.
+  const live = await nedarimKevaInfo(kevaId);
+  if (live.ok && live.status === "3") {
+    await remember(kevaId, "nedarim_deleted", !!known);
+    return { ok: true, skipped: "deleted", detail: `הוראת הקבע ${kevaId} כבר מחוקה בנדרים.` };
+  }
+  if (live.ok && live.status === "2" && !opts.force) {
+    await remember(kevaId, "nedarim_frozen", !!known);
+    return { ok: true, skipped: "frozen", detail: `הוראת הקבע ${kevaId} כבר מוקפאת בנדרים.` };
+  }
   const r = await nedarimKevaAction("DisableKeva", kevaId);
-  if (r.ok) await remember(kevaId, source, !!known);
-  return r;
+  // The reply is a bare ״OK״ - the proof is Nedarim's status afterwards (not 1).
+  const after = r.ok ? await nedarimKevaInfo(kevaId) : null;
+  const ok = after?.ok ? after.status !== "1" : r.ok;
+  if (ok) await remember(kevaId, source, !!known);
+  return { ok, detail: after?.ok ? `${r.detail} · מצב בנדרים: ${KEVA_STATUS_LABEL[after.status] ?? after.status}` : r.detail };
 }
 
 /** Reactivate a frozen standing order (EnableKevaNew) and forget the freeze. */
 export async function unfreezeKeva(kevaId: string): Promise<KevaResult> {
   const r = await nedarimKevaAction("EnableKevaNew", kevaId);
-  if (r.ok) {
+  // Verified by Nedarim's status afterwards (1 = live); a deleted order cannot come back this way.
+  const after = r.ok ? await nedarimKevaInfo(kevaId) : null;
+  const ok = after?.ok ? after.status === "1" : r.ok;
+  if (ok) {
     try {
       await createAdminClient()
         .from("nedarim_kevas")
@@ -87,15 +106,17 @@ export async function unfreezeKeva(kevaId: string): Promise<KevaResult> {
       console.error("[keva] forget freeze failed:", kevaId, e);
     }
   }
-  return r;
+  return { ok, detail: after?.ok ? `${r.detail} · מצב בנדרים: ${KEVA_STATUS_LABEL[after.status] ?? after.status}` : r.detail };
 }
 
 /** Cancel a standing order for good (DeleteKeva) - remembered like a freeze, marked ״deleted״. */
 export async function deleteKeva(kevaId: string): Promise<KevaResult> {
   const { data: known } = await createAdminClient().from("nedarim_kevas").select("keva_id").eq("keva_id", kevaId).maybeSingle();
   const r = await nedarimKevaAction("DeleteKeva", kevaId);
-  if (r.ok) await remember(kevaId, "deleted", !!known);
-  return r;
+  const after = r.ok ? await nedarimKevaInfo(kevaId) : null;
+  const ok = after?.ok ? after.status === "3" : r.ok;
+  if (ok) await remember(kevaId, "deleted", !!known);
+  return { ok, detail: after?.ok ? `${r.detail} · מצב בנדרים: ${KEVA_STATUS_LABEL[after.status] ?? after.status}` : r.detail };
 }
 
 async function remember(kevaId: string, source: FreezeSource | "deleted", exists: boolean): Promise<void> {

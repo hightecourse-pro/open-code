@@ -202,3 +202,41 @@ export async function nedarimKevaAction(
     return { ok: false, detail: `הקריאה לנדרים נכשלה: ${e instanceof Error ? e.message : "שגיאה"}` };
   }
 }
+
+/**
+ * Nedarim's own view of a standing order (GetKevaId). KevaStatus: 1 = live,
+ * 2 = frozen, 3 = deleted - learned 13/12 from 121 real orders: the team had
+ * deleted 119 of them by hand, and a DisableKeva answers a bare ״OK״, so the
+ * status after a call is the only real proof.
+ */
+export const KEVA_STATUS_LABEL: Record<string, string> = { "1": "פעילה", "2": "מוקפאת", "3": "מחוקה" };
+
+export async function nedarimKevaInfo(
+  kevaId: string
+): Promise<{ ok: true; status: string; nextDate: string | null } | { ok: false; detail: string }> {
+  if (!isProductionEnv()) return { ok: false, detail: "מגן סטייג'ינג: קריאות לנדרים רצות רק בפרודקשן." };
+  const cfg = getNedarimConfig();
+  const apiPassword = process.env.NEDARIM_API_PASSWORD?.trim();
+  if (!cfg || !apiPassword) return { ok: false, detail: "חסר מפתח ה-API של נדרים (NEDARIM_API_PASSWORD)." };
+  try {
+    const res = await fetch(NEDARIM_MANAGE_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ Action: "GetKevaId", MosadId: cfg.mosadId, ApiPassword: apiPassword, KevaId: kevaId }).toString(),
+      signal: AbortSignal.timeout(30_000),
+    });
+    const text = await res.text();
+    let json: { KevaStatus?: string | number; KevaNextDate?: string } | null = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = null;
+    }
+    if (!res.ok || !json?.KevaStatus) {
+      return { ok: false, detail: `נדרים לא החזירו מצב להוראה ${kevaId} (${text.slice(0, 120) || `HTTP ${res.status}`})` };
+    }
+    return { ok: true, status: String(json.KevaStatus), nextDate: json.KevaNextDate ?? null };
+  } catch (e) {
+    return { ok: false, detail: `הקריאה לנדרים נכשלה: ${e instanceof Error ? e.message : "שגיאה"}` };
+  }
+}
