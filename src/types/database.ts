@@ -1372,6 +1372,8 @@ export interface Database {
           end_date: string | null;
           charges_limit: string | null;
           amount_agorot: number | null;
+          frozen_at: string | null;
+          frozen_source: string | null;
           updated_at: string;
         };
         Insert: {
@@ -1382,6 +1384,8 @@ export interface Database {
           end_date?: string | null;
           charges_limit?: string | null;
           amount_agorot?: number | null;
+          frozen_at?: string | null;
+          frozen_source?: string | null;
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["nedarim_kevas"]["Insert"]>;

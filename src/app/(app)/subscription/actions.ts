@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { kevaIdsFor } from "@/lib/payments/subscription";
-import { nedarimKevaAction } from "@/lib/payments/nedarim";
+import { freezeKeva, kevaFreezeLine, unfreezeKeva } from "@/lib/payments/keva-freeze";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -27,8 +27,9 @@ const DATE_HE = new Intl.DateTimeFormat("he-IL", {
  *
  * Since 3/9 Nedarim exposes a keva API - the cancel FREEZES her standing
  * order automatically (DisableKeva) and resume reactivates it. If the call
- * fails, the old critical manual-handling alert fires instead - the gap
- * lives in the alerts center, never in silence.
+ * fails, the critical manual-handling alert fires and the nightly job keeps
+ * trying (the owner, 13/12) - the gap lives in the alerts center, never in
+ * silence.
  */
 export async function cancelRenewal(): Promise<{ error?: string }> {
   const supabase = await createClient();
@@ -58,16 +59,10 @@ export async function cancelRenewal(): Promise<{ error?: string }> {
   // so a canceled membership stops charging without anyone remembering to.
   // Freeze (not delete): she may resume until the period ends. Any failure
   // falls back to the old manual-handling alert, never to silence.
-  let kevaLine = "לא מצאנו אצלנו מזהה הוראת קבע - יש לבדוק ולבטל ידנית בנדרים.";
-  let kevaOk = false;
   const kevaIds = await kevaIdsFor(user.id);
-  if (kevaIds[0]) {
-    const r = await nedarimKevaAction("DisableKeva", kevaIds[0]);
-    kevaOk = r.ok;
-    kevaLine = r.ok
-      ? `הוראת הקבע ${kevaIds[0]} הוקפאה אוטומטית בנדרים ✓ (תשובתם: ${r.detail.slice(0, 120)})`
-      : `ניסינו להקפיא את הוראת הקבע ${kevaIds[0]} אוטומטית - נכשל (${r.detail.slice(0, 160)}). יש לבטל ידנית בנדרים!`;
-  }
+  const frozen = kevaIds[0] ? await freezeKeva(kevaIds[0], "member_cancel") : null;
+  const kevaOk = !!frozen?.ok;
+  const kevaLine = kevaFreezeLine(kevaIds[0] ?? null, frozen, { retries: true });
 
   const { data: who } = await admin.from("profiles").select("full_name, first_name").eq("id", user.id).maybeSingle();
   await raiseAlert({
@@ -111,7 +106,7 @@ export async function resumeRenewal(): Promise<{ error?: string }> {
   let kevaOk = false;
   const kevaIds = await kevaIdsFor(user.id);
   if (kevaIds[0]) {
-    const r = await nedarimKevaAction("EnableKevaNew", kevaIds[0]);
+    const r = await unfreezeKeva(kevaIds[0]);
     kevaOk = r.ok;
     kevaLine = r.ok
       ? `הוראת הקבע ${kevaIds[0]} הופעלה מחדש אוטומטית בנדרים ✓`

@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { raiseAlert } from "@/lib/alerts";
 import { kevaIdsFor } from "./subscription";
-import { nedarimKevaAction } from "./nedarim";
+import { unfreezeKeva } from "./keva-freeze";
 import { courseLockEnd, formatDateHe } from "./course-lock-text";
 
 /**
@@ -66,7 +66,7 @@ export async function resumeAfterCoursePurchase(profileId: string): Promise<{ re
   let kevaOk = false;
   const kevaIds = await kevaIdsFor(profileId);
   if (kevaIds[0]) {
-    const r = await nedarimKevaAction("EnableKevaNew", kevaIds[0]);
+    const r = await unfreezeKeva(kevaIds[0]);
     kevaOk = r.ok;
     kevaLine = r.ok
       ? `הוראת הקבע ${kevaIds[0]} הופעלה מחדש בנדרים ✓`

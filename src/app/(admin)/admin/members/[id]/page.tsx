@@ -691,7 +691,11 @@ export default async function AdminMemberProfilePage({
             const { currentSubscription } = await import("@/lib/payments/subscription");
             return (await currentSubscription(profile.id))?.status ?? null;
           })()}
-          kevaIds={await kevaIdsFor(profile.id)}
+          {...(await (async () => {
+            const ids = await kevaIdsFor(profile.id);
+            const { kevaStates } = await import("@/lib/payments/keva-freeze");
+            return { kevaIds: ids, kevaStates: await kevaStates(ids) };
+          })())}
         />
       </div>
 
