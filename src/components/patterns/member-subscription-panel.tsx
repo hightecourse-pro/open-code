@@ -29,6 +29,8 @@ const SOURCE_LABEL: Record<string, string> = {
   admin_button: "ידנית מכאן",
   sweep: "סריקה חד-פעמית",
   deleted: "בוטלה לצמיתות",
+  nedarim_deleted: "נמחקה בנדרים ידנית",
+  nedarim_frozen: "הוקפאה בנדרים ידנית",
 };
 
 const DAY = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Asia/Jerusalem" });
@@ -118,10 +120,11 @@ export function MemberSubscriptionPanel({
         {kevaIds.map((k, i) => {
           const st = stateOf.get(k);
           const sourceLabel = st?.frozenSource ? SOURCE_LABEL[st.frozenSource] : undefined;
+          const gone = st?.frozenSource === "deleted" || st?.frozenSource === "nedarim_deleted";
           const state = st?.frozenAt
             ? {
-                cls: st.frozenSource === "deleted" ? "bg-ink-100 text-ink-700" : "bg-tint-warm text-[#8C5E0E]",
-                text: `${st.frozenSource === "deleted" ? "בוטלה לצמיתות" : "מוקפאת"} מ-${DAY.format(new Date(st.frozenAt))}${sourceLabel ? ` · ${sourceLabel}` : ""}`,
+                cls: gone ? "bg-ink-100 text-ink-700" : "bg-tint-warm text-[#8C5E0E]",
+                text: `${gone ? "בוטלה לצמיתות" : "מוקפאת"} מ-${DAY.format(new Date(st.frozenAt))}${sourceLabel ? ` · ${sourceLabel}` : ""}`,
               }
             : st?.endDate
               ? { cls: "bg-ink-100 text-ink-700", text: `מוגבלת מראש - עד ${DAY.format(new Date(st.endDate))}` }
