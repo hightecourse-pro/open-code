@@ -1,3 +1,4 @@
+import { isProductionEnv } from "@/lib/env";
 import type { Plan } from "./plans";
 import type { SubscriptionPlan } from "@/types/database";
 
@@ -160,7 +161,11 @@ export async function nedarimKevaAction(
 ): Promise<{ ok: boolean; detail: string }> {
   // Staging shares the REAL Nedarim account - a test click must never touch a
   // real standing order. Same guard philosophy as the email allowlist.
-  if (process.env.VERCEL_ENV !== "production") {
+  // NEXT_PUBLIC_APP_ENV (isProductionEnv), not VERCEL_ENV: the staging
+  // project's own deployments are ״production״ to Vercel too, so the old test
+  // let staging through and only the missing key stood in the way (13/12).
+  // Fails closed, like every other real-world gate in lib/env.
+  if (!isProductionEnv()) {
     return { ok: false, detail: "מגן סטייג'ינג: פעולות על הוראות קבע רצות רק בפרודקשן." };
   }
   const cfg = getNedarimConfig();
