@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
+import { rearmSessionReminders, reminderMoveMatters } from "@/lib/session-reminders";
 
 /**
  * Reschedule a session. The form sends an ISO instant already resolved from the
@@ -18,7 +19,10 @@ export async function updateSessionSchedule(sessionId: string, formData: FormDat
   if (!iso || Number.isNaN(at.getTime())) return;
 
   const supabase = await createClient();
+  const { data: before } = await supabase.from("sessions").select("scheduled_at").eq("id", sessionId).maybeSingle();
   await supabase.from("sessions").update({ scheduled_at: at.toISOString() }).eq("id", sessionId);
+  // A moved session gets its reminders again for the new time (14.12 - see rearmSessionReminders).
+  if (reminderMoveMatters(before?.scheduled_at, at)) await rearmSessionReminders(sessionId);
   revalidatePath("/admin/sessions");
   revalidatePath("/admin/content");
   revalidatePath("/events");
@@ -38,6 +42,10 @@ export async function updateSessionDetails(sessionId: string, formData: FormData
   const at = new Date(iso);
   const durationRaw = Number(formData.get("duration_minutes"));
   const supabase = await createClient();
+  const moving = Boolean(iso) && !Number.isNaN(at.getTime());
+  const { data: before } = moving
+    ? await supabase.from("sessions").select("scheduled_at").eq("id", sessionId).maybeSingle()
+    : { data: null };
   await supabase
     .from("sessions")
     .update({
@@ -52,6 +60,8 @@ export async function updateSessionDetails(sessionId: string, formData: FormData
       feedback_enabled: formData.get("feedback_enabled") === "on",
     })
     .eq("id", sessionId);
+  // The reminders follow a real move - the full-form save with the same time leaves them be.
+  if (moving && reminderMoveMatters(before?.scheduled_at, at)) await rearmSessionReminders(sessionId);
   revalidatePath("/admin/sessions");
   revalidatePath("/admin/content");
   revalidatePath("/events");

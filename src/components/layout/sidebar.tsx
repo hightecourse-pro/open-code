@@ -23,6 +23,7 @@ import {
   Rocket,
   Shield,
   Gavel,
+  Gem,
   Sparkles,
   Swords,
   User,
@@ -33,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { HACKATHON_UPDATED } from "@/app/hackathon-2026/version";
 import { ANNUAL_COURSE_UPDATED } from "@/app/masters-course/version";
 import { ARENA_UPDATED } from "@/lib/arena-shared";
+import { PROJECTS_ARENA_UPDATED } from "@/lib/freelance";
 import { Logo } from "@/components/ui";
 import { signOut } from "@/app/(auth)/actions";
 
@@ -48,6 +50,8 @@ const SECTIONS: NavSection[] = [
       { href: "/forum", label: "פורום הקהילה", icon: MessageSquare },
       { href: "/members", label: "המשתתפות שלנו", icon: Users },
       { href: "/jobs", label: "משרות", icon: Briefcase },
+      // זירת הפרויקטים (the owner, 9/12): everyone looks, subscribers apply - no lock.
+      { href: "/projects", label: "זירת הפרויקטים", icon: Gem },
       { href: "/events", label: "אירועים וסשנים LIVE", icon: Calendar },
       { href: "/recordings", label: "הקלטות סשנים", icon: Play, paid: true },
       { href: "/courses", label: "ספריית קורסים", icon: GraduationCap, paid: true },
@@ -87,6 +91,7 @@ const NEW_ITEMS: Record<string, { key: string; version: string }> = {
   "/hackathon": { key: "oc-hackathon-seen", version: HACKATHON_UPDATED },
   "/annual-course": { key: "oc-annual-course-seen", version: ANNUAL_COURSE_UPDATED },
   "/arena": { key: "oc-arena-seen", version: ARENA_UPDATED },
+  "/projects": { key: "oc-projects-seen", version: PROJECTS_ARENA_UPDATED },
 };
 
 export interface SidebarUser {
