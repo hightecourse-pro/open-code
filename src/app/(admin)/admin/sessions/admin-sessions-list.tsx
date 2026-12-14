@@ -84,6 +84,11 @@ function EditForm({ s, onClose }: { s: AdminSessionRow; onClose: () => void }) {
           onChange={(e) => setWhen(e.target.value)}
         />
         <p className="text-xs text-ink-500">{iso ? fmtIsraelDateTime(iso) : ""}</p>
+        {iso && new Date(iso).getTime() !== new Date(s.scheduled_at).getTime() && (
+          <p className="text-xs text-brand-purple" data-testid="session-move-hint">
+            שינוי המועד שולח את התזכורות מחדש למועד החדש
+          </p>
+        )}
       </Field>
       <Field label="משך (דקות)" htmlFor={`du-${s.id}`}>
         <Input
