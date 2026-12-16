@@ -188,7 +188,10 @@ export async function GET(req: Request) {
     (senderRows ?? []).map((p) => [p.id, p.first_name || p.full_name?.split(" ")[0] || "חברה"])
   );
 
-  const results: { email: string; ok: boolean; error?: string; newJobs?: number }[] = [];
+  const results: { email: string; ok: boolean; error?: string }[] = [];
+  // A dry run tells, per recipient, how many jobs are new for HER - the check
+  // script reads it; members with nothing to say are listed too (0 counts).
+  const dryCounts: Record<string, number> = {};
   let sent = 0;
   let nothingToSay = 0;
   for (const p of recipients) {
@@ -203,6 +206,7 @@ export async function GET(req: Request) {
       newJobs: newJobsFor(p.id),
       upcomingSessions,
     };
+    if (dry) dryCounts[email] = data.newJobs;
     // An empty digest is worse than no digest - it teaches her to ignore us.
     const hasNews =
       data.unreadCount > 0 ||
@@ -214,7 +218,7 @@ export async function GET(req: Request) {
       continue;
     }
     if (dry) {
-      results.push({ email, ok: true, newJobs: data.newJobs });
+      results.push({ email, ok: true });
       sent += 1;
       continue;
     }
@@ -260,5 +264,6 @@ export async function GET(req: Request) {
     nothingToSay,
     sent,
     failures,
+    ...(dry ? { dryCounts } : {}),
   });
 }
