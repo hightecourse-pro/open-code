@@ -199,7 +199,8 @@ export function dailyDigestEmail(data: DigestData): BuiltEmail {
     rows.push(row("📣", `<b>${count}</b> בפורום`, "/forum", "לפורום"));
   }
   if (data.newJobs > 0) {
-    // The digest count is community-wide, so don't promise a personal match.
+    // The count is hers (16.12): jobs she can see and has not applied to or
+    // hidden - a job she already applied to is no longer ״חדשה״ for her.
     const count = data.newJobs === 1 ? "משרה חדשה אחת" : `${data.newJobs} משרות חדשות`;
     rows.push(row("💼", `<b>${count}</b> בלוח המשרות`, "/jobs", "למשרות"));
   }

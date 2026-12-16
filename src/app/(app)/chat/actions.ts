@@ -8,6 +8,7 @@ import { getProfile, isSubscriber } from "@/lib/auth";
 import { htmlToPlainText, settleComposerBody } from "@/lib/rich-text";
 import { attachmentIdsFrom, attachmentsFor, linkAttachments } from "@/lib/attachments";
 import type { ThreadMessage } from "@/components/patterns/chat-thread";
+import { MESSAGE_MAX_CHARS, MESSAGE_MAX_HTML, type SendVerdict } from "@/lib/chat-limits";
 
 /** A page of history - mirrors the newest-first window the chat page opens with. */
 const HISTORY_PAGE = 200;
@@ -135,7 +136,7 @@ export async function startConversation(otherId: string) {
 export async function sendMessage(
   conversationId: string,
   formData: FormData
-): Promise<{ ok: boolean }> {
+): Promise<SendVerdict> {
   // The composer sends editor HTML; older clients (and tests) may still send
   // plain text. HTML passes the same sanitizing allowlist job descriptions
   // use, and every limit is measured on the words, not the markup.
@@ -146,8 +147,11 @@ export async function sendMessage(
   const body = settled.body;
   const plain = settled.rich ? htmlToPlainText(body) : body;
   const attachIds = attachmentIdsFrom(formData);
-  if ((!plain.trim() && attachIds.length === 0) || plain.length > 2000 || body.length > 10000)
-    return { ok: false };
+  // Named reasons (16.12): a too-long message used to come back as a bare
+  // ״לא נשלחה״ and fail the same way on every retry - the composer now counts
+  // and the banner says why.
+  if (!plain.trim() && attachIds.length === 0) return { ok: false, reason: "empty" };
+  if (plain.length > MESSAGE_MAX_CHARS || body.length > MESSAGE_MAX_HTML) return { ok: false, reason: "too_long" };
 
   const supabase = await createClient();
   const {
@@ -162,7 +166,7 @@ export async function sendMessage(
     .select("a_id, b_id")
     .eq("id", conversationId)
     .maybeSingle();
-  if (!conv) return { ok: false };
+  if (!conv) return { ok: false, reason: "not_allowed" };
   const otherId = conv.a_id === user.id ? conv.b_id : conv.a_id;
   const [{ data: me }, otherRes] = await Promise.all([
     supabase.from("profiles").select("role, status, first_name, full_name").eq("id", user.id).single(),
@@ -176,13 +180,13 @@ export async function sendMessage(
     ? (await supabase.from("profiles").select("role, status").eq("id", otherId).single()).data
     : null;
   const other = otherRes.data ?? (otherFallback && { ...otherFallback, digest_frequency: "daily" });
-  if (other?.status !== "active" && other?.status !== "pending") return { ok: false };
+  if (other?.status !== "active" && other?.status !== "pending") return { ok: false, reason: "not_allowed" };
   // Free members read their history but don't send - EXCEPT to the team:
   // answering the team's personal note must never be behind a paywall.
-  if (!me) return { ok: false };
+  if (!me) return { ok: false, reason: "not_allowed" };
   const writingToTeam = other?.role === "admin";
   if (!(me.status === "active" || me.role === "admin" || (writingToTeam && me.status === "pending")))
-    return { ok: false };
+    return { ok: false, reason: "not_allowed" };
   // Who may be WRITTEN to (the owner, 1/9): the team writes to anyone still
   // here; a member writes only to מנויות (real payers - pending included),
   // approved mentors, and the team. The directory view is the single source
@@ -194,7 +198,7 @@ export async function sendMessage(
       .eq("id", otherId)
       .maybeSingle();
     if (!dir || !(dir.role === "admin" || dir.role === "mentor" || dir.is_subscriber))
-      return { ok: false };
+      return { ok: false, reason: "not_allowed" };
   }
 
   // Quoting (the owner, 1/9): a reply carries the quoted message's id - only
@@ -221,7 +225,7 @@ export async function sendMessage(
     })
     .select("id")
     .single();
-  if (!sent) return { ok: false };
+  if (!sent) return { ok: false, reason: "failed" };
   await linkAttachments(user.id, "message", sent.id, attachIds);
   // Service role: conversations has no RLS UPDATE policy, so the ordering
   // timestamp silently never moved. The sender was already validated above.
@@ -253,7 +257,7 @@ export async function editMessage(messageId: string, formData: FormData): Promis
   const settled = settleComposerBody(raw);
   const body = settled.body;
   const plain = settled.rich ? htmlToPlainText(body) : body;
-  if (!plain.trim() || plain.length > 2000 || body.length > 10000) return;
+  if (!plain.trim() || plain.length > MESSAGE_MAX_CHARS || body.length > MESSAGE_MAX_HTML) return;
 
   const supabase = await createClient();
   const {

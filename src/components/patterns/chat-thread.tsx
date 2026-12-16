@@ -8,6 +8,7 @@ import type { AttachmentView } from "@/lib/attachments";
 import type { RichEditorHandle } from "@/components/patterns/rich-text-editor";
 import { ChatComposer } from "@/components/patterns/chat-composer";
 import { cn, timeAgo } from "@/lib/utils";
+import { MESSAGE_MAX_CHARS, type SendFailReason, type SendVerdict } from "@/lib/chat-limits";
 
 export interface ThreadMessage {
   id: string;
@@ -67,6 +68,14 @@ function countMine(messages: ThreadMessage[], meId: string, key: string): number
  */
 const DELIVERY_GRACE_MS = 6000;
 
+/** What the banner says for each reason the server (or the network) gave. */
+const FAIL_TEXT: Record<SendFailReason, string> = {
+  too_long: `ההודעה ארוכה מדי - עד ${MESSAGE_MAX_CHARS.toLocaleString("he-IL")} תווים. החזרנו לך אותה לתיבה, אפשר לקצר או לפצל לשתי הודעות 💜`,
+  not_allowed: "אי אפשר לשלוח לה הודעה כרגע - החזרנו לך אותה לתיבה 💜",
+  empty: "ההודעה ריקה - כתבי משהו ושלחי שוב 💜",
+  failed: "ההודעה לא נשלחה - החזרנו לך אותה לתיבה, אפשר לנסות שוב 💜",
+};
+
 /**
  * The message list and the box under it. Her own message appears the moment
  * she hits send - the send itself is a long server round-trip, and staring at
@@ -100,7 +109,7 @@ export function ChatThread({
   /** Missing when she can't write in this thread - `footer` says why.
    *  A returned verdict ({ok}) is trusted outright; a void return falls back
    *  to watching the revalidated thread (the old delivery detection). */
-  action?: (formData: FormData) => void | Promise<void | { ok: boolean }>;
+  action?: (formData: FormData) => void | Promise<void | SendVerdict>;
   /** One line above the box framing what this conversation is for. */
   hint?: ReactNode;
   /** Rendered instead of the box when there is no action. */
@@ -127,7 +136,9 @@ export function ChatThread({
   // sendMessage hands nothing back, so the only honest proof a message went out
   // is it returning inside the revalidated thread.
   const [sending, setSending] = useState<{ body: string; key: string; seen: number } | null>(null);
-  const [failed, setFailed] = useState(false);
+  // Why the last send failed - the banner names it (16.12: a too-long message
+  // used to read like a network hiccup and fail again on every retry).
+  const [failed, setFailed] = useState<SendFailReason | null>(null);
   // Quote-reply state: what the next send will quote (shown above the box).
   const [replyTo, setReplyTo] = useState<{ id: string; preview: string; name: string } | null>(null);
   // Edit state: which of HER messages the box is rewriting right now.
@@ -252,7 +263,7 @@ export function ChatThread({
       const delivered = countMine(messagesRef.current, meId, sending.key) > sending.seen;
       setSending(null);
       if (delivered) return;
-      setFailed(true);
+      setFailed("failed");
       composerRef.current?.setHtml(sending.body);
       composerRef.current?.focus();
     }, DELIVERY_GRACE_MS);
@@ -562,8 +573,13 @@ export function ChatThread({
       </div>
 
       {failed && (
-        <div role="alert" className="px-3.5 py-2 border-t border-ink-100 text-[12.5px] text-[#A8254B] bg-danger-bg">
-          ההודעה לא נשלחה - החזרנו לך אותה לתיבה, אפשר לנסות שוב 💜
+        <div
+          role="alert"
+          data-testid="chat-send-failed"
+          data-reason={failed}
+          className="px-3.5 py-2 border-t border-ink-100 text-[12.5px] text-[#A8254B] bg-danger-bg"
+        >
+          {FAIL_TEXT[failed]}
         </div>
       )}
 
@@ -609,7 +625,7 @@ export function ChatThread({
             action={async (formData) => {
               const body = String(formData.get("body") ?? "").trim();
               if (!body) return;
-              setFailed(false);
+              setFailed(null);
               if (editing) {
                 // Rewriting, not sending: no optimistic bubble, no delivery
                 // watch - the revalidated thread brings the new text back.
@@ -633,7 +649,7 @@ export function ChatThread({
                   // cold start branded DELIVERED messages "לא נשלחה").
                   setSending(null);
                   if (!verdict.ok) {
-                    setFailed(true);
+                    setFailed(verdict.reason ?? "failed");
                     composerRef.current?.setHtml(body);
                     composerRef.current?.focus();
                   }
@@ -642,7 +658,7 @@ export function ChatThread({
                 // The action itself failed to reach the server - that IS a
                 // real failure: hand her words back.
                 setSending(null);
-                setFailed(true);
+                setFailed("failed");
                 composerRef.current?.setHtml(body);
                 composerRef.current?.focus();
               }

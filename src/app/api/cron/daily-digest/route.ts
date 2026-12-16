@@ -88,8 +88,9 @@ export async function GET(req: Request) {
     admin.from("posts").select("id", { count: "exact", head: true }).eq("kind", "forum").gte("created_at", since),
     // Only jobs still taking submissions count as "new" - an OUR job already
     // sent to the client would nudge members toward a closed door. External
-    // jobs have no pipeline and count as before.
-    admin.from("jobs").select("id", { count: "exact", head: true }).eq("status", "open").or("source.neq.ours,pipeline_status.eq.published").gte("created_at", since),
+    // jobs have no pipeline and count as before. The rows (not a count): the
+    // number each member reads is HERS - see newJobsFor below (16.12).
+    admin.from("jobs").select("id, is_visible, open_to_all, open_to_experienced").eq("status", "open").or("source.neq.ours,pipeline_status.eq.published").gte("created_at", since),
     admin.from("sessions").select("title, scheduled_at").neq("status", "done").is("canceled_at", null).gte("scheduled_at", now).lte("scheduled_at", in7).order("scheduled_at", { ascending: true }),
     // Unread counts per recipient - one SQL aggregate, not every message row.
     admin.rpc("digest_unread_counts"),
@@ -111,7 +112,8 @@ export async function GET(req: Request) {
   ]);
 
   const newForumPosts = posts.count ?? 0;
-  const newJobs = jobs.count ?? 0;
+  // Jobs the board itself would show (admin-hidden ones never count).
+  const newJobList = (jobs.data ?? []).filter((j) => j.is_visible);
   const upcomingSessions = (sessions.data ?? []).map((s) => ({
     title: s.title,
     when: new Date(s.scheduled_at).toLocaleDateString("he-IL", { day: "numeric", month: "short", timeZone: "Asia/Jerusalem" }),
@@ -125,6 +127,39 @@ export async function GET(req: Request) {
   );
 
   const batch = batchRes.data ?? [];
+
+  // ״משרה חדשה״ is new FOR HER (16.12): a community-wide count told שרי about
+  // a job she had applied to nine minutes after its publish mail - her board
+  // held nothing new (22.10, 2.11, 7.12: ״מופיע לי שיש משרה חדשה ואין כלום״).
+  // Mirror the board: the jobs_select rule (open to all / to the experienced /
+  // untargeted / targeted to her), minus what she applied to or hid.
+  const newJobIds = newJobList.map((j) => j.id);
+  const batchIds = batch.map((p) => p.id);
+  const [targetsRes, appliedRes, hiddenRes, expRes, ...targetCounts] =
+    newJobIds.length && batchIds.length
+      ? await Promise.all([
+          admin.from("job_targets").select("job_id, profile_id").in("job_id", newJobIds).in("profile_id", batchIds),
+          admin.from("applications").select("job_id, applicant_id").in("job_id", newJobIds).in("applicant_id", batchIds),
+          admin.from("hidden_jobs").select("job_id, profile_id").in("job_id", newJobIds).in("profile_id", batchIds),
+          admin.from("profiles").select("id").in("id", batchIds).eq("is_experienced", true),
+          ...newJobIds.map((id) => admin.from("job_targets").select("job_id", { count: "exact", head: true }).eq("job_id", id)),
+        ])
+      : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  const targetedJobs = new Set(newJobIds.filter((_, i) => (targetCounts[i]?.count ?? 0) > 0));
+  const targetKey = new Set(((targetsRes.data ?? []) as { job_id: string; profile_id: string }[]).map((t) => `${t.profile_id}:${t.job_id}`));
+  const appliedKey = new Set(((appliedRes.data ?? []) as { job_id: string; applicant_id: string }[]).map((a) => `${a.applicant_id}:${a.job_id}`));
+  const hiddenKey = new Set(((hiddenRes.data ?? []) as { job_id: string; profile_id: string }[]).map((h) => `${h.profile_id}:${h.job_id}`));
+  const experienced = new Set(((expRes.data ?? []) as { id: string }[]).map((p) => p.id));
+  const newJobsFor = (profileId: string): number =>
+    newJobList.filter((j) => {
+      if (appliedKey.has(`${profileId}:${j.id}`) || hiddenKey.has(`${profileId}:${j.id}`)) return false;
+      return (
+        j.open_to_all ||
+        (j.open_to_experienced && experienced.has(profileId)) ||
+        !targetedJobs.has(j.id) ||
+        targetKey.has(`${profileId}:${j.id}`)
+      );
+    }).length;
   // Preference filter: 'daily' (default) → send; 'unread' → only with unread
   // messages waiting; 'off' → never. Everyone in the batch gets STAMPED as
   // processed either way - that is what moves the window forward.
@@ -154,6 +189,9 @@ export async function GET(req: Request) {
   );
 
   const results: { email: string; ok: boolean; error?: string }[] = [];
+  // A dry run tells, per recipient, how many jobs are new for HER - the check
+  // script reads it; members with nothing to say are listed too (0 counts).
+  const dryCounts: Record<string, number> = {};
   let sent = 0;
   let nothingToSay = 0;
   for (const p of recipients) {
@@ -165,9 +203,10 @@ export async function GET(req: Request) {
       unreadCount: u?.count ?? 0,
       unreadFrom: (u?.from ?? []).map((sid) => senderNameOf.get(sid) ?? "חברה"),
       newForumPosts,
-      newJobs,
+      newJobs: newJobsFor(p.id),
       upcomingSessions,
     };
+    if (dry) dryCounts[email] = data.newJobs;
     // An empty digest is worse than no digest - it teaches her to ignore us.
     const hasNews =
       data.unreadCount > 0 ||
@@ -219,11 +258,12 @@ export async function GET(req: Request) {
     ok: true,
     dry,
     all,
-    global: { newForumPosts, newJobs, upcomingSessions: upcomingSessions.length },
+    global: { newForumPosts, newJobs: newJobList.length, upcomingSessions: upcomingSessions.length },
     batch: batch.length,
     candidates: recipients.length,
     nothingToSay,
     sent,
     failures,
+    ...(dry ? { dryCounts } : {}),
   });
 }
