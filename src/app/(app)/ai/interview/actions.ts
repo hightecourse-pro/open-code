@@ -19,8 +19,8 @@ const DIFFS: InterviewDifficulty[] = ["basic", "standard", "hard"];
 // Not exported: a "use server" module may only export async functions.
 const REASON_MSG: Record<AiReason, string> = {
   no_key: "כדי לתרגל ראיון תצטרכי מפתח Google - תוכלי להוסיף אותו בעמוד מפתחות ה-AI.",
-  exhausted: "המפתח הגיע למכסת השימוש. הוסיפי מפתח נוסף ונמשיך 💜",
-  invalid: "המפתח לא תקין יותר. בדקי אותו או הוסיפי חדש.",
+  exhausted: "המכסה היומית של חשבון Google שלך נגמרה. היא שייכת לחשבון, לא למפתח - מפתח חדש מאותו חשבון לא יעזור. היא מתאפסת כל יום בסביבות 10:00 בבוקר; רוצה להמשיך עכשיו? צרי מפתח מחשבון Google אחר והוסיפי אותו 💜",
+  invalid: "המפתח לא תקין - אולי נוצר עם הגבלה (אתר/IP) או שאינו מפתח Gemini. צרי מפתח חדש ב-Google AI Studio בלי הגבלות והוסיפי אותו 💜",
   error: "משהו השתבש. בואי ננסה שוב.",
 };
 
