@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { ArrowDown, Bot, CreditCard, Globe, Handshake, MessageCircle, ShoppingBag, Users, Workflow, Zap } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, Bot, CreditCard, Globe, ShoppingBag, Users, Workflow } from "lucide-react";
 import { Logo } from "@/components/ui";
 import { LeadForm } from "./lead-form";
 
 /*
-  The business owners' page. One idea, told the way the mail tells it: once you
-  bent yourself to other people's software - today you build your own. The hero
-  is a door that opens on arrival (the brand's promise, ״פותחים לך דלת לחלום״),
-  the dream behind it rises card by card; the ״פעם / היום״ contrast, the two
-  ways to work with us, and the questionnaire. Everything below the hero rises
-  into view as she scrolls (IntersectionObserver). No login anywhere.
+  The business owners' page (the owner, 18/12, second round: ״יותר מידי מלל עד
+  שמגיעים לטופס… התכוונתי שתיקח את ההתחלה רק… לא רואה אנימציות… הדף לא מושך״).
+  Two screens only: the stage, then the questionnaire. The stage never stands
+  still - the door keeps opening on the dream and closing again, code glyphs
+  float up through the lights, the brand name carries a moving shine, one line
+  types what the system will run. The copy is the mail's opening alone.
 */
 const STAGE = "bg-[linear-gradient(135deg,#3B3F93_0%,#2E2E6E_55%,#262457_100%)]";
 const DREAM = [
@@ -23,13 +23,65 @@ const DREAM = [
   { icon: Workflow, label: "אוטומציות" },
   { icon: Globe, label: "אתר ללקוחות" },
 ];
-const PAST = [
-  "השתמשת במערכות CRM, סליקה וניהול - והתאמת את עצמך אליהן.",
-  "ניהלת נתונים בגוגל דרייב ובגוגל שיטס, ושיתפת בין כל חברות הצוות.",
-  "חיברת אוטומציות עסקיות וניהלת בראש מתי קורה מה.",
-  "חלום של מערכת ממוחשבת מקצה לקצה היה חלום יקר מדי.",
+// ״…שמנהלת את ה<מילה>״ - every word takes the ה prefix.
+const WORDS = ["הזמנות", "לקוחות", "סליקה", "שיחות", "בוטים", "אוטומציות", "אתר", "תוכן", "עסק"];
+// Code glyphs rising through the stage - fixed so server and client agree; negative delays = mid-flight at load.
+const GLYPHS = [
+  { t: "</>", x: 5, size: 34, dur: 22, delay: -3 },
+  { t: "<", x: 13, size: 54, dur: 26, delay: -11 },
+  { t: "{ }", x: 22, size: 26, dur: 19, delay: -7 },
+  { t: ">", x: 30, size: 44, dur: 24, delay: -15 },
+  { t: "</>", x: 40, size: 22, dur: 18, delay: -1 },
+  { t: ";", x: 47, size: 40, dur: 21, delay: -9 },
+  { t: "<", x: 56, size: 30, dur: 25, delay: -13 },
+  { t: "( )", x: 63, size: 24, dur: 20, delay: -5 },
+  { t: "</>", x: 72, size: 48, dur: 27, delay: -17 },
+  { t: ">", x: 80, size: 28, dur: 19, delay: -2 },
+  { t: "=>", x: 88, size: 32, dur: 23, delay: -12 },
+  { t: "{ }", x: 95, size: 20, dur: 17, delay: -6 },
 ];
-const BUILD = ["הזמנות", "לקוחות", "שיחות", "סליקה", "תוכן מקצועי", "בוטים", "אתר חיצוני ללקוחות", "תקשורת ממוחשבת"];
+
+/** One line that keeps typing what the system will run - the words from the mail. */
+function TypeWords() {
+  const [text, setText] = useState(WORDS[0]);
+  useEffect(() => {
+    let wi = 0;
+    let len = WORDS[0].length;
+    let phase: "hold" | "del" | "type" = "hold";
+    let timer = 0;
+    const step = () => {
+      if (phase === "hold") {
+        phase = "del";
+        timer = window.setTimeout(step, 1500);
+        return;
+      }
+      if (phase === "del") {
+        len -= 1;
+        setText(WORDS[wi].slice(0, len));
+        if (len <= 0) {
+          wi = (wi + 1) % WORDS.length;
+          phase = "type";
+        }
+        timer = window.setTimeout(step, 45);
+        return;
+      }
+      len += 1;
+      setText(WORDS[wi].slice(0, len));
+      if (len >= WORDS[wi].length) phase = "hold";
+      timer = window.setTimeout(step, 85);
+    };
+    timer = window.setTimeout(step, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <span className="oc-type oc-biz-grad-text-warm" data-testid="biz-type">
+      {text}
+      <span className="oc-caret text-white" aria-hidden>
+        |
+      </span>
+    </span>
+  );
+}
 
 function useReveal(root: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
@@ -61,180 +113,116 @@ export function Landing() {
     <div ref={root} dir="rtl" className="oc-biz min-h-screen bg-[#FBF9FD] text-ink-1000">
       {/* ── top bar ── */}
       <header className="bg-white/90 backdrop-blur border-b border-ink-100">
-        <div className="mx-auto max-w-[1080px] px-5 py-3 flex items-center justify-between gap-4">
+        <div className="mx-auto max-w-[1120px] px-5 py-3 flex items-center justify-between gap-4">
           <Link href="/" aria-label="קהילת קוד פתוח - לדף הבית" className="shrink-0">
             <Logo width={104} priority />
           </Link>
-          <nav className="flex items-center gap-3 text-[13.5px] font-semibold">
-            <Link href="/" className="hidden sm:inline text-ink-700 hover:text-brand-purple">
-              הקהילה
-            </Link>
-            <a href="#form" className="inline-flex items-center rounded-full bg-brand-gradient text-white px-4 py-2 shadow-glow-pink hover:brightness-105 transition">
-              לפגישת היכרות
-            </a>
-          </nav>
+          <a href="#form" className="inline-flex items-center rounded-full bg-brand-gradient text-white text-[13.5px] font-semibold px-4 py-2 shadow-glow-pink hover:brightness-105 transition">
+            לפגישת היכרות
+          </a>
         </div>
       </header>
 
-      {/* ── the stage: the door ── */}
+      {/* ── the stage ── */}
       <section className={`relative overflow-hidden text-white ${STAGE}`} data-testid="biz-hero">
         <span aria-hidden className="oc-arena-sheen absolute inset-x-0 top-0 h-[3px]" />
-        <span aria-hidden className="oc-arena-drift pointer-events-none absolute -top-24 -start-20 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(224,65,141,0.45)_0%,rgba(224,65,141,0)_70%)] blur-2xl" />
-        <span aria-hidden className="oc-arena-drift pointer-events-none absolute -bottom-32 -end-24 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(255,209,102,0.32)_0%,rgba(255,209,102,0)_70%)] blur-2xl [animation-delay:-4s]" />
-        <div className="relative mx-auto max-w-[1080px] px-5 pt-12 pb-16 md:pt-16 md:pb-24 grid grid-cols-1 md:grid-cols-[1.15fr_0.85fr] gap-10 md:gap-8 items-center">
-          <div>
+        <span aria-hidden className="oc-aurora oc-aurora-a" />
+        <span aria-hidden className="oc-aurora oc-aurora-b" />
+        <span aria-hidden className="oc-aurora oc-aurora-c" />
+        <div aria-hidden className="absolute inset-0 overflow-hidden pointer-events-none" data-testid="biz-glyphs">
+          {GLYPHS.map((g, i) => (
+            <span
+              key={i}
+              className="oc-glyph"
+              style={{ insetInlineStart: `${g.x}%`, fontSize: g.size, animationDuration: `${g.dur}s`, animationDelay: `${g.delay}s` }}
+            >
+              {g.t}
+            </span>
+          ))}
+        </div>
+
+        <div className="relative mx-auto max-w-[1120px] px-5 pt-9 pb-20 md:pt-12 md:pb-16 md:min-h-[calc(100svh-66px)] grid grid-cols-1 md:grid-cols-[1.05fr_0.95fr] md:grid-rows-[auto_auto] gap-x-8 gap-y-7 items-center content-center">
+          {/* the name */}
+          <div className="md:col-start-1 md:row-start-1 md:self-end">
             <span className="oc-arena-in inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[12.5px] font-semibold text-white/90">
               לבעלות עסקים
             </span>
-            <h1 className="mt-4 font-display font-black leading-[0.98] tracking-[-0.02em] text-[46px] sm:text-[62px] md:text-[76px]">
-              <span className="block oc-arena-in [animation-delay:120ms]">קוד פתוח</span>
-              <span className="block oc-arena-in [animation-delay:260ms] text-[0.62em] leading-[1.1] mt-2 font-extrabold">
+            <h1 className="mt-3 font-display font-black leading-[0.95] tracking-[-0.02em]">
+              <span className="block oc-arena-in [animation-delay:120ms] oc-biz-shine text-[66px] sm:text-[84px] md:text-[104px]">קוד פתוח</span>
+              <span className="block oc-arena-in [animation-delay:260ms] mt-3 text-[26px] sm:text-[32px] md:text-[40px] font-extrabold leading-[1.1]">
                 פותחים לך דלת <span className="oc-biz-grad-text-warm">לחלום</span>
               </span>
             </h1>
-            <p className="oc-arena-in [animation-delay:400ms] mt-6 text-[17px] md:text-[19px] text-white/85 leading-relaxed max-w-[44ch]">
-              בעלת עסק? עדיין משתמשת במגוון תוכנות שמישהו אחר תכנן? יש לך אוטומציות - אבל אין מערכת אחת שמנהלת הכול?
-              {" "}
-              <br className="hidden sm:block" />
-              בואי לבנות מערכת שמנהלת את העסק שלך מקצה לקצה - לפי איך שאת אוהבת לעבוד, ולא לפי איך שהחליטו בשבילך.
-            </p>
-            <div className="oc-arena-in [animation-delay:520ms] mt-7 flex flex-wrap items-center gap-3">
-              <a href="#form" className="inline-flex items-center gap-2 rounded-full bg-white text-brand-indigo-deep font-display font-black text-[15.5px] px-6 py-3 shadow-md hover:-translate-y-0.5 transition" data-testid="biz-cta">
-                לפגישת היכרות ללא התחייבות
-              </a>
-              <a href="#how" className="inline-flex items-center gap-1.5 rounded-full border border-white/40 text-white font-semibold text-[14.5px] px-5 py-3 hover:bg-white/10 transition">
-                איך זה עובד <ArrowDown size={15} />
-              </a>
-            </div>
-            <ul className="oc-arena-in [animation-delay:640ms] mt-7 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] font-semibold text-white/80">
-              <li>בנייה חד-פעמית או שותפה טכנולוגית קבועה</li>
-              <li aria-hidden className="text-white/35">·</li>
-              <li>מפתחות מקהילת קוד פתוח</li>
-              <li aria-hidden className="text-white/35">·</li>
-              <li>בליווי העמותה</li>
-            </ul>
           </div>
 
           {/* the door */}
-          <div className="oc-door-scene relative mx-auto w-[250px] h-[370px] sm:w-[290px] sm:h-[420px]" aria-hidden data-testid="biz-door">
-            <span className="oc-door-glow absolute -start-14 top-1/2 -translate-y-1/2 font-mono font-bold text-[150px] leading-none text-white/15 select-none">&lt;</span>
-            <span className="oc-door-glow absolute -end-14 top-1/2 -translate-y-1/2 font-mono font-bold text-[150px] leading-none text-white/15 select-none">&gt;</span>
-            <span className="oc-door-light absolute -bottom-24 inset-x-[-18%] h-32" />
-            {/* the frame */}
-            <div className="oc-door-frame absolute -inset-3 rounded-[28px] bg-brand-gradient shadow-[0_30px_80px_rgba(17,16,42,0.55)]">
-              {/* the opening - the dream */}
-              <div className="absolute inset-3 rounded-[20px] overflow-hidden bg-[linear-gradient(165deg,#FFF7EE_0%,#FDECF3_48%,#ECEEF8_100%)]">
-                <span className="oc-door-glow absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_30%,rgba(255,209,102,0.55)_0%,rgba(255,255,255,0)_70%)]" />
-                <div className="relative h-full grid grid-cols-2 content-center gap-3 p-5 text-ink-1000">
-                  {DREAM.map((d, i) => (
-                    <div
-                      key={d.label}
-                      className="oc-dream-item rounded-[14px] bg-white/85 border border-white shadow-sm px-3 py-3 flex flex-col items-center gap-1.5 text-center"
-                      style={{ animationDelay: `${1900 + i * 140}ms` }}
-                    >
-                      <span className="oc-dream-bob inline-flex h-9 w-9 items-center justify-center rounded-full bg-tint-purple text-brand-purple" style={{ animationDelay: `${i * 0.6}s` }}>
-                        <d.icon size={18} />
-                      </span>
-                      <span className="font-display font-bold text-[12.5px] leading-tight">{d.label}</span>
-                    </div>
-                  ))}
-                </div>
-                {/* the leaf, hinged on the start edge */}
-                <div className="oc-door-leaf absolute inset-0 rounded-[20px] bg-[linear-gradient(180deg,#34367F_0%,#2A2A66_100%)] border border-white/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
-                  <span className="absolute inset-x-6 top-6 h-[34%] rounded-[12px] border-2 border-white/12" />
-                  <span className="absolute inset-x-6 bottom-6 h-[34%] rounded-[12px] border-2 border-white/12" />
-                  <span className="absolute end-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full bg-[#FFD166] shadow-[0_0_14px_rgba(255,209,102,0.9)]" />
+          <div className="md:col-start-2 md:row-start-1 md:row-span-2 justify-self-center">
+            <div className="oc-door-scene relative w-[240px] h-[350px] sm:w-[280px] sm:h-[400px] md:w-[320px] md:h-[460px]" aria-hidden data-testid="biz-door">
+              <span className="oc-door-bracket absolute -start-16 top-1/2 -translate-y-1/2 font-mono font-bold text-[170px] leading-none select-none">&lt;</span>
+              <span className="oc-door-bracket absolute -end-16 top-1/2 -translate-y-1/2 font-mono font-bold text-[170px] leading-none select-none">&gt;</span>
+              <span className="oc-door-light absolute -bottom-24 inset-x-[-18%] h-32" />
+              <div className="oc-door-frame absolute -inset-3 rounded-[28px] bg-brand-gradient shadow-[0_30px_80px_rgba(17,16,42,0.55)]">
+                <div className="absolute inset-3 rounded-[20px] overflow-hidden bg-[linear-gradient(165deg,#FFF7EE_0%,#FDECF3_48%,#ECEEF8_100%)]">
+                  <span className="oc-door-glow absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_30%,rgba(255,209,102,0.55)_0%,rgba(255,255,255,0)_70%)]" />
+                  <div className="relative h-full grid grid-cols-2 content-center gap-3 p-5 text-ink-1000">
+                    {DREAM.map((d, i) => (
+                      <div
+                        key={d.label}
+                        className="oc-dream-item rounded-[14px] bg-white/85 border border-white shadow-sm px-3 py-3 flex flex-col items-center gap-1.5 text-center"
+                        style={{ animationDelay: `${i * 0.12}s` }}
+                      >
+                        <span className="oc-dream-bob inline-flex h-9 w-9 items-center justify-center rounded-full bg-tint-purple text-brand-purple" style={{ animationDelay: `${i * 0.6}s` }}>
+                          <d.icon size={18} />
+                        </span>
+                        <span className="font-display font-bold text-[12.5px] leading-tight">{d.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="oc-door-leaf absolute inset-0 rounded-[20px] bg-[linear-gradient(180deg,#34367F_0%,#2A2A66_100%)] border border-white/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
+                    <span className="absolute inset-x-6 top-6 h-[34%] rounded-[12px] border-2 border-white/12" />
+                    <span className="absolute inset-x-6 bottom-6 h-[34%] rounded-[12px] border-2 border-white/12" />
+                    <span className="absolute end-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full bg-[#FFD166] shadow-[0_0_14px_rgba(255,209,102,0.9)]" />
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* ── once / today ── */}
-      <section id="how" className="mx-auto max-w-[1080px] px-5 py-14 md:py-20 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-start scroll-mt-6">
-        <div>
-          <h2 className="oc-biz-reveal font-display font-black text-[30px] md:text-[38px] leading-tight text-ink-1000">
-            העולם זז קדימה.
-            <br />
-            ואת לא צריכה להישאר מאחור.
-          </h2>
-          <ul className="mt-7 flex flex-col gap-4">
-            {PAST.map((line, i) => (
-              <li key={line} className="oc-biz-reveal flex items-start gap-3" style={{ transitionDelay: `${i * 90}ms` }}>
-                <span className="mt-1 shrink-0 rounded-full bg-ink-100 text-ink-500 font-display font-black text-[12px] px-2.5 py-0.5">פעם</span>
-                <span className="oc-biz-past text-[16px] text-ink-700 leading-relaxed">{line}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="oc-biz-reveal relative rounded-[28px] bg-white border border-[#DDC9EC] shadow-md px-7 py-8 md:px-9 md:py-10 overflow-hidden" style={{ transitionDelay: "160ms" }}>
-          <span aria-hidden className="absolute inset-x-0 top-0 h-[4px] bg-brand-gradient" />
-          <span className="inline-flex rounded-full bg-tint-pink text-brand-pink-deep font-display font-black text-[12.5px] px-3 py-1">היום</span>
-          <h3 className="mt-3 font-display font-black text-[34px] md:text-[42px] leading-none oc-biz-grad-text">הכול השתנה</h3>
-          <p className="mt-4 text-[16.5px] text-ink-900 leading-relaxed">
-            מהפכת ה-Vibe Coding ועמותת קוד פתוח מאפשרות לך להגשים את החלום: מערכת מותאמת אישית שמנהלת את העסק שלך מקצה לקצה.
-          </p>
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {BUILD.map((b) => (
-              <li key={b} className="rounded-full border border-ink-200 bg-ink-50 px-3 py-1 text-[13.5px] font-semibold text-ink-900">
-                {b}
-              </li>
-            ))}
-            <li className="rounded-full bg-brand-gradient text-white px-3 py-1 text-[13.5px] font-semibold">וכל מה שתעלי בדעתך</li>
-          </ul>
-          <p className="mt-6 text-[16.5px] font-bold text-ink-1000 leading-relaxed">
-            והכי חשוב - לפי איך שאת אוהבת לעבוד, ולא לפי איך שהחליטו בשבילך.
-          </p>
-        </div>
-      </section>
-
-      {/* ── the two ways ── */}
-      <section className="bg-white border-y border-ink-100">
-        <div className="mx-auto max-w-[1080px] px-5 py-14 md:py-20">
-          <h2 className="oc-biz-reveal font-display font-black text-[28px] md:text-[36px] leading-tight text-ink-1000 text-center">
-            מוזמנת לבחור את הדרך שמתאימה לך
-          </h2>
-          <div className="mt-9 grid grid-cols-1 md:grid-cols-2 gap-5">
-            <article className="oc-biz-reveal rounded-[24px] border border-ink-200 bg-[linear-gradient(160deg,#FDECF3_0%,#F2EBF7_55%,#ECEEF8_100%)] p-7 flex flex-col gap-3" style={{ transitionDelay: "80ms" }}>
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-indigo shadow-sm">
-                <Zap size={20} />
-              </span>
-              <h3 className="font-display font-black text-[22px] text-ink-1000">בנייה חד-פעמית של מערכת</h3>
-              <p className="text-[15.5px] text-ink-700 leading-relaxed">
-                במחיר משתלם. מגדירות יחד מה העסק צריך, בונות - ומוסרות לך מערכת שעובדת בדיוק כמו שאת עובדת.
-              </p>
-            </article>
-            <article className="oc-biz-reveal rounded-[24px] border border-ink-200 bg-[linear-gradient(160deg,#ECEEF8_0%,#F2EBF7_50%,#FDECF3_100%)] p-7 flex flex-col gap-3" style={{ transitionDelay: "180ms" }}>
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-pink-deep shadow-sm">
-                <Handshake size={20} />
-              </span>
-              <h3 className="font-display font-black text-[22px] text-ink-1000">שותפה טכנולוגית קבועה</h3>
-              <p className="text-[15.5px] text-ink-700 leading-relaxed">
-                יושבת בעסק שלך ומטפלת בכל התפעול הטכנולוגי - בתשלום חודשי קבוע. המערכת גדלה ומשתנה יחד עם העסק.
-              </p>
-            </article>
-          </div>
-          <div className="oc-biz-reveal mt-8 mx-auto max-w-[720px] text-center" style={{ transitionDelay: "260ms" }}>
-            <p className="font-display font-black text-[22px] text-ink-1000">איזו דרך לבחור? בשביל זה אנחנו כאן.</p>
-            <p className="mt-2 text-[16px] text-ink-700 leading-relaxed">
-              נשב איתך ונבין מה העסק שלך דורש ועד כמה הוא דינמי ומשתנה. כי בסוף - רק את יודעת מה נכון לך באמת.
+          {/* the opening of the mail, and the door into the form */}
+          <div className="md:col-start-1 md:row-start-2 md:self-start">
+            <div className="space-y-1 text-[18px] sm:text-[20px] md:text-[22px] font-semibold text-white/90 leading-snug">
+              <p className="oc-arena-in [animation-delay:380ms]">בעלת עסק?</p>
+              <p className="oc-arena-in [animation-delay:520ms]">עדיין משתמשת בתוכנות שמישהו אחר תכנן?</p>
+              <p className="oc-arena-in [animation-delay:660ms]">יש לך אוטומציות - אבל אין מערכת אחת שמנהלת הכול?</p>
+            </div>
+            <p className="oc-arena-in [animation-delay:820ms] mt-5 font-display font-black text-[22px] sm:text-[26px] md:text-[30px] leading-tight">
+              בואי נבנה לך מערכת אחת שמנהלת את ה<TypeWords />
             </p>
-            <p className="mt-4 inline-flex items-center gap-2 text-[13.5px] font-semibold text-ink-500">
-              <MessageCircle size={15} /> הפרויקט מתבצע על ידי מפתחת מקהילת קוד פתוח, בליווי העמותה.
-            </p>
+            <p className="oc-arena-in [animation-delay:960ms] mt-2 text-[15px] md:text-[16px] text-white/70">העולם זז קדימה. ואת לא נשארת מאחור.</p>
+            <div className="oc-arena-in [animation-delay:1100ms] mt-7 flex flex-wrap items-center gap-4">
+              <a href="#form" className="oc-cta-pulse inline-flex items-center gap-2 rounded-full bg-white text-brand-indigo-deep font-display font-black text-[16px] px-7 py-3.5 shadow-md hover:-translate-y-0.5 transition" data-testid="biz-cta">
+                לפגישת היכרות ללא התחייבות
+              </a>
+              <span className="text-[13px] text-white/70">שתי דקות של שאלון, ואנחנו חוזרות אלייך</span>
+            </div>
           </div>
         </div>
+
+        <a href="#form" className="oc-cue absolute bottom-4 inset-x-0 mx-auto w-fit inline-flex flex-col items-center gap-0.5 text-[12.5px] font-semibold text-white/70 hover:text-white">
+          לשאלון
+          <ArrowDown size={16} />
+        </a>
       </section>
 
       {/* ── the questionnaire ── */}
-      <section id="form" className="mx-auto max-w-[1080px] px-5 py-14 md:py-20 scroll-mt-6">
+      <section id="form" className="mx-auto max-w-[1080px] px-5 py-12 md:py-16 scroll-mt-4">
         <div className="oc-biz-reveal mx-auto max-w-[760px] rounded-[28px] bg-white border border-ink-200 shadow-md overflow-hidden">
-          <div className={`${STAGE} text-white px-7 py-7 md:px-9`}>
+          <div className={`${STAGE} text-white px-7 py-6 md:px-9`}>
             <h2 className="font-display font-black text-[28px] md:text-[34px] leading-tight">בואי נכיר את העסק שלך</h2>
             <p className="mt-2 text-[15.5px] text-white/85 leading-relaxed">
               כדי שנגיע לפגישה מוכנות ונוכל לחשוב יחד על הפתרון המתאים לך - נשמח לכמה פרטים קצרים. פגישת ההיכרות ללא התחייבות.
             </p>
+            <p className="mt-2 text-[13.5px] text-white/65">בנייה חד-פעמית במחיר משתלם, או שותפה טכנולוגית קבועה בתשלום חודשי - נבין יחד מה מתאים לך.</p>
           </div>
           <div className="px-6 py-7 md:px-9 md:py-8">
             <LeadForm />
