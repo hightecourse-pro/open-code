@@ -1537,3 +1537,65 @@ export function projectNotChosenEmail(name: string | undefined, projectTitle: st
     }),
   };
 }
+
+// ---------------------------------------------------------------- פניות מעסקים (18/12)
+
+/** A business owner filled the public questionnaire on /business - the team's copy, with every answer. */
+export function businessLeadNotifyEmail(lead: {
+  fullName: string;
+  businessName: string;
+  email: string;
+  phone: string;
+  field: string;
+  teamSize: string;
+  tools: string[];
+  toolsOther: string;
+  challenges: string[];
+  challengeOther: string;
+  direction: string;
+  note: string;
+  source?: string;
+  adminUrl: string;
+}): BuiltEmail {
+  const teamSize: Record<string, string> = { solo: "עצמאית", small: "צוות קטן", large: "צוות גדול" };
+  const tools: Record<string, string> = { crm: "CRM / ניהול לקוחות", sheets: "Google Sheets / Excel", payments: "מערכות סליקה והזמנות", automations: "אוטומציות", whatsapp: "WhatsApp", other: "כלים אחרים" };
+  const challenges: Record<string, string> = {
+    manual: "יותר מדי עבודה ידנית וחזרתית",
+    scattered: "המידע מפוזר בין מערכות שונות",
+    ops: "קשה לנהל לקוחות, הזמנות ותשלומים",
+    automation: "חסרות אוטומציות ותהליכים חכמים",
+    one_system: "מערכת אחת שתנהל את כל העסק",
+    other: "משהו אחר",
+  };
+  const direction: Record<string, string> = { build: "בניית מערכת מותאמת אישית", partner: "שותפה טכנולוגית קבועה", consult: "עדיין לא יודעת - רוצה להתייעץ" };
+  const who = lead.businessName ? `${escapeHtml(lead.fullName)} · <b>${escapeHtml(lead.businessName)}</b>` : `<b>${escapeHtml(lead.fullName)}</b>`;
+  const lines = [
+    `${who} מילאה את שאלון ההיכרות לעסק.`,
+    `מייל: <span dir="ltr">${escapeHtml(lead.email)}</span> · טלפון: <span dir="ltr">${escapeHtml(lead.phone)}</span>`,
+    `<b>העסק:</b> ${escapeHtml(lead.field || "לא כתבה")}${lead.teamSize ? ` · ${teamSize[lead.teamSize] ?? escapeHtml(lead.teamSize)}` : ""}`,
+    `<b>כלים היום:</b> ${lead.tools.length ? lead.tools.map((t) => tools[t] ?? t).join(", ") : "לא סימנה"}${lead.toolsOther ? ` (${escapeHtml(lead.toolsOther)})` : ""}`,
+    `<b>האתגר:</b> ${lead.challenges.length ? lead.challenges.map((c) => challenges[c] ?? c).join("; ") : "לא סימנה"}${lead.challengeOther ? ` - ${escapeHtml(lead.challengeOther)}` : ""}`,
+    `<b>הכיוון:</b> ${direction[lead.direction] ?? "לא בחרה"}`,
+  ];
+  if (lead.note) lines.push(`<b>עוד כתבה:</b> ${escapeHtml(lead.note)}`);
+  if (lead.source) lines.push(`מקור: ${escapeHtml(lead.source)}`);
+  return {
+    subject: `פנייה חדשה מעסק: ${lead.businessName || lead.fullName}`,
+    html: renderEmail({ heading: "פנייה חדשה מעסק", lines, ctaText: "לפנייה בניהול", ctaUrl: lead.adminUrl }),
+  };
+}
+
+/** Right after she sent the questionnaire - we have it, we will call. */
+export function businessLeadConfirmationEmail(firstName: string): BuiltEmail {
+  return {
+    subject: "קיבלנו את הפרטים על העסק שלך - קוד פתוח",
+    html: renderEmail({
+      heading: "תודה, קיבלנו",
+      lines: [
+        `${firstName ? `היי ${escapeHtml(firstName)}, ` : ""}הפרטים על העסק שלך הגיעו אלינו.`,
+        "נחזור אלייך בימים הקרובים לתיאום פגישת היכרות ללא התחייבות - נשב יחד, נבין מה העסק שלך דורש ועד כמה הוא דינמי ומשתנה, ונחשוב על הדרך שמתאימה לך.",
+        "אם יש משהו שחשוב לך שנדע לפני השיחה - פשוט השיבי למייל הזה.",
+      ],
+    }),
+  };
+}

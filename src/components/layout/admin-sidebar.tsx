@@ -18,6 +18,7 @@ import {
   Crown,
   FileText,
   Gem,
+  Store,
   GraduationCap,
   HeartHandshake,
   Inbox,
@@ -68,6 +69,7 @@ const SECTIONS: AdminNavSection[] = [
     items: [
       { href: "/admin/jobs", label: "משרות", icon: Briefcase },
       { href: "/admin/projects", label: "זירת הפרויקטים", icon: Gem },
+      { href: "/admin/business-leads", label: "פניות מעסקים", icon: Store },
       { href: "/admin/submissions", label: "רשימת הגשות", icon: ClipboardList },
       { href: "/admin/cv-files", label: "קורות חיים", icon: FileText },
       { href: "/admin/hires", label: "גיוסים", icon: PartyPopper },

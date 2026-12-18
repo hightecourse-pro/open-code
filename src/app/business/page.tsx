@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { BUSINESS_PATH } from "@/lib/business-leads";
+import { Landing } from "./landing";
+
+/*
+  /business - a PUBLIC page (no login) for business owners: the door into the
+  projects arena (the owner, 18/12: ״דף חיצוני ללא הזדהות עם שאלון הכרות לעסק
+  (זה עבור זירת הפרויקטים שלנו)… מושך עם אנימציה והנפשה של קוד פתוח - קוד פתוח -
+  פותחים לך דלת לחלום״). The mail she sends leads here; the page carries the
+  mail's message and ends with the questionnaire from her Word file. The answers
+  land in /admin/business-leads.
+*/
+const TITLE = "קוד פתוח - פותחים לך דלת לחלום | מערכת שמנהלת את העסק שלך";
+const DESCRIPTION =
+  "בעלת עסק? בואי לבנות מערכת מותאמת אישית שמנהלת את העסק שלך מקצה לקצה - הזמנות, לקוחות, סליקה, אוטומציות ובוטים - לפי איך שאת אוהבת לעבוד. פגישת היכרות ללא התחייבות.";
+
+export const metadata: Metadata = {
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  alternates: { canonical: BUSINESS_PATH },
+  openGraph: {
+    type: "website",
+    siteName: "קהילת קוד פתוח",
+    locale: "he_IL",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: "/logo-opencode.png" }],
+  },
+};
+
+export default function BusinessPage() {
+  return <Landing />;
+}

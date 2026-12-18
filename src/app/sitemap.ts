@@ -23,6 +23,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${site}/signup`, lastModified: now, changeFrequency: "yearly", priority: 0.6 },
     { url: `${site}/login`, lastModified: now, changeFrequency: "yearly", priority: 0.4 },
     { url: `${site}/masters-course`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    // the business owners' door to the projects arena (18/12)
+    { url: `${site}/business`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${site}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
   ];
 }

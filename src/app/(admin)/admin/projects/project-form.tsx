@@ -10,7 +10,18 @@ import { COMMUNITY_SHARE_DEFAULT, ENGAGEMENT_LABEL, formatNis, splitPay } from "
 import type { FreelanceEngagement, FreelanceProject } from "@/types/database";
 import { createFreelanceProject, updateFreelanceProject, type ProjectFormState } from "./actions";
 
-type Props = { mode: "create" } | { mode: "edit"; project: FreelanceProject };
+/** The fields a lead from /admin/business-leads pre-fills when a project is opened from it (18/12). */
+export interface ProjectInitial {
+  leadId: string;
+  leadName: string;
+  title: string;
+  business_name: string;
+  summary: string;
+  engagement: FreelanceEngagement;
+  description_html: string;
+}
+
+type Props = { mode: "create"; initial?: ProjectInitial } | { mode: "edit"; project: FreelanceProject };
 
 /**
  * The project form - one component for opening a project and for editing it:
@@ -19,11 +30,12 @@ type Props = { mode: "create" } | { mode: "edit"; project: FreelanceProject };
  */
 export function ProjectForm(props: Props) {
   const project = props.mode === "edit" ? props.project : null;
+  const initial = props.mode === "create" ? (props.initial ?? null) : null;
   const [state, action, pending] = useActionState<ProjectFormState, FormData>(
     props.mode === "edit" ? updateFreelanceProject.bind(null, props.project.id) : createFreelanceProject,
     {}
   );
-  const [engagement, setEngagement] = useState<FreelanceEngagement>(project?.engagement ?? "one_time");
+  const [engagement, setEngagement] = useState<FreelanceEngagement>(project?.engagement ?? initial?.engagement ?? "one_time");
   const [fee, setFee] = useState(project?.fee_amount != null ? String(project.fee_amount) : "");
   const [monthly, setMonthly] = useState(project?.monthly_amount != null ? String(project.monthly_amount) : "");
   const [percent, setPercent] = useState(project?.partner_percent != null ? String(project.partner_percent) : "");
@@ -40,17 +52,23 @@ export function ProjectForm(props: Props) {
     <form action={action} className="flex flex-col gap-3" data-testid="project-form">
       {state.error && <Alert variant="danger">{state.error}</Alert>}
       {state.ok && <Alert variant="success">נשמר ✓</Alert>}
+      {initial && (
+        <div className="rounded-md border border-[#DDC9EC] bg-tint-purple/60 px-4 py-2.5 text-[13.5px] text-ink-900" data-testid="project-from-lead">
+          הפרויקט נפתח מהפנייה של <b>{initial.leadName}</b> - בסיום הפתיחה הפנייה תסומן ״נסגר״ ותקושר לפרויקט.
+          <input type="hidden" name="lead_id" value={initial.leadId} />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <Field label="שם הפרויקט" htmlFor="title">
-          <Input {...NO_PM_PROPS} id="title" name="title" defaultValue={project?.title ?? ""} required placeholder="למשל: אתר הזמנות לסטודיו לצילום" />
+          <Input {...NO_PM_PROPS} id="title" name="title" defaultValue={project?.title ?? initial?.title ?? ""} required placeholder="למשל: אתר הזמנות לסטודיו לצילום" />
         </Field>
         <Field label="בעל העסק (כמו שהחברות יראו)" htmlFor="business_name">
-          <Input {...NO_PM_PROPS} id="business_name" name="business_name" defaultValue={project?.business_name ?? ""} placeholder="שם העסק, או ״עסק בתחום הביטוח״" />
+          <Input {...NO_PM_PROPS} id="business_name" name="business_name" defaultValue={project?.business_name ?? initial?.business_name ?? ""} placeholder="שם העסק, או ״עסק בתחום הביטוח״" />
         </Field>
       </div>
       <Field label="תקציר לכרטיס (שורה אחת, עד 240 תווים)" htmlFor="summary">
-        <Input {...NO_PM_PROPS} id="summary" name="summary" defaultValue={project?.summary ?? ""} maxLength={240} placeholder="מה בונים, בשביל מי, ומה הופך את זה למעניין" />
+        <Input {...NO_PM_PROPS} id="summary" name="summary" defaultValue={project?.summary ?? initial?.summary ?? ""} maxLength={240} placeholder="מה בונים, בשביל מי, ומה הופך את זה למעניין" />
       </Field>
 
       {/* ── the engagement + its money ── */}
@@ -113,7 +131,7 @@ export function ProjectForm(props: Props) {
       </div>
 
       <Field label="מה נדרש בפרויקט - התיאור המלא שהחברות קוראות">
-        <RichTextEditor name="description_html" defaultValue={project?.description_html ?? ""} placeholder="מה בעל העסק צריך, מה כבר קיים, מה ההיקף, מה חשוב לו…" />
+        <RichTextEditor name="description_html" defaultValue={project?.description_html ?? initial?.description_html ?? ""} placeholder="מה בעל העסק צריך, מה כבר קיים, מה ההיקף, מה חשוב לו…" />
       </Field>
 
       {props.mode === "create" && (

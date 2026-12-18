@@ -5,8 +5,9 @@ import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge } from "@/components/ui";
 import { ENGAGEMENT_LABEL, PROJECT_STATUS_ADMIN, payView } from "@/lib/freelance";
-import type { FreelanceProject, FreelanceProjectStatus } from "@/types/database";
-import { ProjectForm } from "./project-form";
+import type { BusinessLead, FreelanceProject, FreelanceProjectStatus } from "@/types/database";
+import { CHALLENGE_LABEL, TEAM_SIZE_LABEL, TOOL_LABEL } from "@/lib/business-leads";
+import { ProjectForm, type ProjectInitial } from "./project-form";
 
 export const metadata: Metadata = { title: "זירת הפרויקטים - ניהול" };
 
@@ -20,14 +21,40 @@ const STATUS_VARIANT: Record<FreelanceProjectStatus, "gray" | "mint" | "indigo" 
 
 const WHEN = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric", timeZone: "Asia/Jerusalem" });
 
+const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+/** A business lead becomes the first draft of the project form (18/12: ״קישור לניהול זירת הפרויקטים בסגירה״). */
+function initialFromLead(lead: BusinessLead): ProjectInitial {
+  const biz = lead.business_name || lead.full_name;
+  const lines = [
+    `<p><b>מהפנייה בשאלון ההיכרות (${esc(lead.full_name)}${lead.business_name ? ` · ${esc(lead.business_name)}` : ""}):</b></p>`,
+    `<p><b>העסק:</b> ${esc([lead.field, TEAM_SIZE_LABEL[lead.team_size]].filter(Boolean).join(" · ") || "-")}</p>`,
+    `<p><b>כלים היום:</b> ${esc(lead.tools.map((t) => TOOL_LABEL[t] ?? t).join(", ") || "-")}${lead.tools_other ? ` (${esc(lead.tools_other)})` : ""}</p>`,
+    `<p><b>האתגר:</b> ${esc(lead.challenges.map((c) => CHALLENGE_LABEL[c] ?? c).join("; ") || "-")}${lead.challenge_other ? ` - ${esc(lead.challenge_other)}` : ""}</p>`,
+  ];
+  if (lead.note) lines.push(`<p><b>עוד כתבה:</b> ${esc(lead.note)}</p>`);
+  lines.push("<p><b>מה נדרש:</b> </p>");
+  return {
+    leadId: lead.id,
+    leadName: biz,
+    title: lead.field ? `מערכת ל${lead.field}` : `מערכת לעסק של ${lead.full_name}`,
+    business_name: biz,
+    summary: "",
+    engagement: lead.direction === "partner" ? "partner" : "one_time",
+    description_html: lines.join(""),
+  };
+}
+
 /**
  * זירת הפרויקטים - the team's side (the owner, 9/12): every project with where
  * it stands and how many applied, and the form that opens a new one.
  */
-export default async function AdminProjectsPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
+export default async function AdminProjectsPage({ searchParams }: { searchParams: Promise<{ new?: string; lead?: string }> }) {
   await requireRole("admin");
-  const { new: openForm } = await searchParams;
+  const { new: openForm, lead: leadId } = await searchParams;
   const admin = createAdminClient();
+  const { data: leadRaw } = leadId && /^[0-9a-f-]{36}$/i.test(leadId) ? await admin.from("business_leads").select("*").eq("id", leadId).maybeSingle() : { data: null };
+  const initial = leadRaw ? initialFromLead(leadRaw as BusinessLead) : undefined;
   const [{ data: projectsRaw }, { data: apps }] = await Promise.all([
     admin.from("freelance_projects").select("*").order("created_at", { ascending: false }),
     admin.from("freelance_applications").select("project_id, status"),
@@ -67,7 +94,7 @@ export default async function AdminProjectsPage({ searchParams }: { searchParams
       </div>
 
       {/* ── open a project ── */}
-      <details className="bg-white border border-ink-200 rounded-[18px] shadow-sm group" open={openForm === "1" || projects.length === 0}>
+      <details className="bg-white border border-ink-200 rounded-[18px] shadow-sm group" open={openForm === "1" || !!initial || projects.length === 0}>
         <summary className="cursor-pointer list-none px-5 py-4 font-display font-bold text-[15px] text-ink-1000 flex items-center gap-2" data-testid="new-project-toggle">
           <span className="w-7 h-7 rounded-full bg-brand-gradient text-white flex items-center justify-center">
             <Plus size={15} />
@@ -76,7 +103,7 @@ export default async function AdminProjectsPage({ searchParams }: { searchParams
           <span className="text-[12.5px] font-normal text-ink-500 ms-1">מה נדרש, איזה סוג שותפות, כמה משלמים - והחלוקה עם העמותה</span>
         </summary>
         <div className="px-5 pb-5">
-          <ProjectForm mode="create" />
+          <ProjectForm mode="create" initial={initial} />
         </div>
       </details>
 

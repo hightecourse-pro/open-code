@@ -385,3 +385,49 @@
   .oc-arena-in { opacity: 1; translate: 0 0; }
   .oc-ticket:hover { transform: none; }
 }
+
+/* /business - שאלון ההיכרות לעסק (the owner, 18/12: ״מושך עם אנימציה והנפשה של
+   קוד פתוח - פותחים לך דלת לחלום״). The door on the stage swings open on arrival
+   and the dream behind it rises card by card; below, every block rises into view
+   as she scrolls. All of it still under prefers-reduced-motion. */
+.oc-biz-reveal { opacity: 0; translate: 0 22px; transition: opacity 0.75s var(--ease-out), translate 0.75s var(--ease-out); }
+.oc-biz-reveal.oc-biz-in { opacity: 1; translate: 0 0; }
+.oc-biz-grad-text { background: var(--gradient-brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.oc-biz-grad-text-warm { background: linear-gradient(95deg, #FFD166 0%, #FF8A5C 40%, #E0418D 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.oc-door-scene { perspective: 1400px; perspective-origin: 50% 45%; }
+.oc-door-frame { transform-style: preserve-3d; }
+.oc-door-leaf {
+  transform-origin: 100% 50%;
+  backface-visibility: hidden;
+  animation: oc-door-open 1.9s cubic-bezier(0.22, 0.75, 0.2, 1) 0.9s both;
+  will-change: transform;
+}
+@keyframes oc-door-open {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(104deg); }
+}
+.oc-door-glow { opacity: 0; animation: oc-door-glow 1.6s var(--ease-out) 1.4s both; }
+@keyframes oc-door-glow { to { opacity: 1; } }
+.oc-dream-item { opacity: 0; translate: 0 18px; animation: oc-dream-rise 0.8s var(--ease-out) both; }
+@keyframes oc-dream-rise { to { opacity: 1; translate: 0 0; } }
+.oc-dream-bob { animation: oc-dream-bob 5.5s ease-in-out infinite; }
+@keyframes oc-dream-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+.oc-door-light {
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.55) 0%, rgba(224, 65, 141, 0.18) 55%, rgba(224, 65, 141, 0) 100%);
+  clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%);
+  animation: oc-door-glow 1.4s var(--ease-out) 1.7s both;
+}
+.oc-biz-past { position: relative; }
+.oc-biz-past::after {
+  content: ""; position: absolute; inset-inline-start: 0; top: 55%; height: 2px; width: 0;
+  background: var(--brand-pink); opacity: 0.6; transition: width 0.9s var(--ease-out) 0.3s;
+}
+.oc-biz-in .oc-biz-past::after, .oc-biz-past.oc-biz-in::after { width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .oc-biz-reveal { opacity: 1; translate: 0 0; transition: none; }
+  .oc-door-leaf { animation: none; transform: rotateY(104deg); }
+  .oc-door-glow, .oc-door-light, .oc-dream-item { animation: none; opacity: 1; translate: 0 0; }
+  .oc-dream-bob { animation: none; }
+  .oc-biz-past::after { transition: none; width: 100%; }
+}

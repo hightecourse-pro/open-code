@@ -66,6 +66,7 @@ export type FreelanceAnswerType = "paragraph" | "number" | "select" | "multisele
 export type FreelanceEngagement = "one_time" | "partner";
 export type FreelanceProjectStatus = "draft" | "open" | "interviews" | "chosen" | "closed";
 export type FreelanceApplicationStatus = "submitted" | "interview" | "chosen" | "declined";
+export type BusinessLeadStatus = "new" | "contacted" | "meeting" | "proposal" | "won" | "lost";
 export type ClientCrmStatus = "initial_call" | "materials_sent" | "job_active" | "hired";
 
 type Timestamps = { created_at: string; updated_at: string };
@@ -2141,6 +2142,12 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["freelance_applications"]["Insert"]>;
         Relationships: [];
       };
+      business_leads: {
+        Row: { id: string; full_name: string; business_name: string; email: string; phone: string; field: string; team_size: string; tools: string[]; tools_other: string; challenges: string[]; challenge_other: string; direction: string; note: string; source: string; status: BusinessLeadStatus; admin_note: string; status_changed_at: string | null; handled_by: string | null; project_id: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; full_name: string; business_name?: string; email: string; phone: string; field?: string; team_size?: string; tools?: string[]; tools_other?: string; challenges?: string[]; challenge_other?: string; direction?: string; note?: string; source?: string; status?: BusinessLeadStatus; admin_note?: string; status_changed_at?: string | null; handled_by?: string | null; project_id?: string | null; created_at?: string; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["business_leads"]["Insert"]>;
+        Relationships: [];
+      };
       email_opt_outs: {
         Row: {
           email: string;
@@ -3129,6 +3136,7 @@ export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type FreelanceProject = Database["public"]["Tables"]["freelance_projects"]["Row"];
 export type FreelanceProjectQuestion = Database["public"]["Tables"]["freelance_project_questions"]["Row"];
 export type FreelanceApplication = Database["public"]["Tables"]["freelance_applications"]["Row"];
+export type BusinessLead = Database["public"]["Tables"]["business_leads"]["Row"];
 export type Post = Database["public"]["Tables"]["posts"]["Row"];
 export type ConfigQuestion = Database["public"]["Tables"]["config_questions"]["Row"];
 export type ConfigTaxonomy = Database["public"]["Tables"]["config_taxonomies"]["Row"];
