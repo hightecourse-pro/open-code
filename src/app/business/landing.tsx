@@ -98,7 +98,9 @@ function useReveal(root: React.RefObject<HTMLDivElement | null>) {
           }
         }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.1 }
+      // threshold 0: the questionnaire card is taller than a phone screen, so a ratio
+      // threshold would leave it invisible until much of it had scrolled in.
+      { rootMargin: "0px 0px -40px 0px", threshold: 0 }
     );
     targets.forEach((t) => io.observe(t));
     return () => io.disconnect();
