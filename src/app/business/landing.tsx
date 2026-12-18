@@ -35,6 +35,7 @@ function useReveal(root: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
+    el.classList.add("oc-biz-js");
     const targets = el.querySelectorAll<HTMLElement>(".oc-biz-reveal");
     const io = new IntersectionObserver(
       (entries) => {
@@ -93,6 +94,7 @@ export function Landing() {
             </h1>
             <p className="oc-arena-in [animation-delay:400ms] mt-6 text-[17px] md:text-[19px] text-white/85 leading-relaxed max-w-[44ch]">
               בעלת עסק? עדיין משתמשת במגוון תוכנות שמישהו אחר תכנן? יש לך אוטומציות - אבל אין מערכת אחת שמנהלת הכול?
+              {" "}
               <br className="hidden sm:block" />
               בואי לבנות מערכת שמנהלת את העסק שלך מקצה לקצה - לפי איך שאת אוהבת לעבוד, ולא לפי איך שהחליטו בשבילך.
             </p>

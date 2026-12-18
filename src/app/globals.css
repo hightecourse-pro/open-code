@@ -390,8 +390,8 @@
    קוד פתוח - פותחים לך דלת לחלום״). The door on the stage swings open on arrival
    and the dream behind it rises card by card; below, every block rises into view
    as she scrolls. All of it still under prefers-reduced-motion. */
-.oc-biz-reveal { opacity: 0; translate: 0 22px; transition: opacity 0.75s var(--ease-out), translate 0.75s var(--ease-out); }
-.oc-biz-reveal.oc-biz-in { opacity: 1; translate: 0 0; }
+.oc-biz-js .oc-biz-reveal { opacity: 0; translate: 0 22px; transition: opacity 0.75s var(--ease-out), translate 0.75s var(--ease-out); }
+.oc-biz-js .oc-biz-reveal.oc-biz-in { opacity: 1; translate: 0 0; }
 .oc-biz-grad-text { background: var(--gradient-brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .oc-biz-grad-text-warm { background: linear-gradient(95deg, #FFD166 0%, #FF8A5C 40%, #E0418D 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .oc-door-scene { perspective: 1400px; perspective-origin: 50% 45%; }
@@ -420,12 +420,12 @@
 }
 .oc-biz-past { position: relative; }
 .oc-biz-past::after {
-  content: ""; position: absolute; inset-inline-start: 0; top: 55%; height: 2px; width: 0;
+  content: ""; position: absolute; inset-inline-start: 0; top: 0.72em; height: 2px; width: 0;
   background: var(--brand-pink); opacity: 0.6; transition: width 0.9s var(--ease-out) 0.3s;
 }
 .oc-biz-in .oc-biz-past::after, .oc-biz-past.oc-biz-in::after { width: 100%; }
 @media (prefers-reduced-motion: reduce) {
-  .oc-biz-reveal { opacity: 1; translate: 0 0; transition: none; }
+  .oc-biz-js .oc-biz-reveal { opacity: 1; translate: 0 0; transition: none; }
   .oc-door-leaf { animation: none; transform: rotateY(104deg); }
   .oc-door-glow, .oc-door-light, .oc-dream-item { animation: none; opacity: 1; translate: 0 0; }
   .oc-dream-bob { animation: none; }

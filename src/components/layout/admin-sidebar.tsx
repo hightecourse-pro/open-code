@@ -108,10 +108,12 @@ export function AdminSidebar({
   alertsBadge = 0,
   requestsBadge = 0,
   whatsappBadge = 0,
+  leadsBadge = 0,
 }: {
   alertsBadge?: number;
   requestsBadge?: number;
   whatsappBadge?: number;
+  leadsBadge?: number;
 }) {
   const pathname = usePathname();
 
@@ -141,7 +143,9 @@ export function AdminSidebar({
                   ? requestsBadge
                   : item.href === "/admin/whatsapp" && whatsappBadge > 0
                     ? whatsappBadge
-                    : item.badge;
+                    : item.href === "/admin/business-leads" && leadsBadge > 0
+                      ? leadsBadge
+                      : item.badge;
             return (
               <Link
                 key={item.href}
