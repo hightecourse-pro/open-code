@@ -80,7 +80,9 @@ export async function submitBusinessLead(input: BusinessLeadInput): Promise<Subm
   };
   let leadId: string | null = existing?.id ?? null;
   if (existing) {
-    const { error } = await admin.from("business_leads").update(row).eq("id", existing.id);
+    // A re-send fills in or corrects - it never blanks what she already told us.
+    const patch = Object.fromEntries(Object.entries(row).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : String(v).length > 0)));
+    const { error } = await admin.from("business_leads").update(patch).eq("id", existing.id);
     if (error) return { ok: false, error: "לא הצלחנו לשמור את הפרטים. נסי שוב בעוד רגע, או כתבי לנו ל-office@opencode.org.il." };
   } else {
     const { data, error } = await admin.from("business_leads").insert(row).select("id").single();
