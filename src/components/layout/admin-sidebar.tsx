@@ -18,6 +18,7 @@ import {
   Crown,
   FileText,
   Gem,
+  Store,
   GraduationCap,
   HeartHandshake,
   Inbox,
@@ -68,6 +69,7 @@ const SECTIONS: AdminNavSection[] = [
     items: [
       { href: "/admin/jobs", label: "משרות", icon: Briefcase },
       { href: "/admin/projects", label: "זירת הפרויקטים", icon: Gem },
+      { href: "/admin/business-leads", label: "פניות מעסקים", icon: Store },
       { href: "/admin/submissions", label: "רשימת הגשות", icon: ClipboardList },
       { href: "/admin/cv-files", label: "קורות חיים", icon: FileText },
       { href: "/admin/hires", label: "גיוסים", icon: PartyPopper },
@@ -106,10 +108,12 @@ export function AdminSidebar({
   alertsBadge = 0,
   requestsBadge = 0,
   whatsappBadge = 0,
+  leadsBadge = 0,
 }: {
   alertsBadge?: number;
   requestsBadge?: number;
   whatsappBadge?: number;
+  leadsBadge?: number;
 }) {
   const pathname = usePathname();
 
@@ -139,7 +143,9 @@ export function AdminSidebar({
                   ? requestsBadge
                   : item.href === "/admin/whatsapp" && whatsappBadge > 0
                     ? whatsappBadge
-                    : item.badge;
+                    : item.href === "/admin/business-leads" && leadsBadge > 0
+                      ? leadsBadge
+                      : item.badge;
             return (
               <Link
                 key={item.href}

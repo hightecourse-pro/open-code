@@ -114,6 +114,16 @@ export async function createFreelanceProject(_prev: ProjectFormState, formData: 
     .select("id")
     .single();
   if (error || !data) return { error: error?.message ?? "השמירה נכשלה. נסי שוב." };
+  // Opened from a business lead (18/12): the lead closes and points at its project.
+  const leadId = String(formData.get("lead_id") ?? "").trim();
+  if (/^[0-9a-f-]{36}$/i.test(leadId)) {
+    await createAdminClient()
+      .from("business_leads")
+      .update({ project_id: data.id, status: "won", status_changed_at: new Date().toISOString(), handled_by: viewer.id })
+      .eq("id", leadId);
+    revalidatePath("/admin/business-leads");
+    revalidatePath(`/admin/business-leads/${leadId}`);
+  }
   revalidateProject(data.id);
   redirect(`/admin/projects/${data.id}?created=1`);
 }

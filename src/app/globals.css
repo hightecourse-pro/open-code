@@ -385,3 +385,31 @@
   .oc-arena-in { opacity: 1; translate: 0 0; }
   .oc-ticket:hover { transform: none; }
 }
+
+/* /business - the business owners' page in the language of the owner's mail film
+   (20/12, ״תשלב את הגיף… ותישאר בשפה העיצובית שלו״): white, black display type, a
+   yellow marker, a browser window with tabs, a black pill with an arrow. The film is
+   the animation; the page adds only quiet motion around it - the marker that sweeps
+   under ״לחלום״, the word that keeps typing on a marker, the arrow that nudges. */
+.oc-biz-js .oc-biz-reveal { opacity: 0; translate: 0 22px; transition: opacity 0.75s var(--ease-out), translate 0.75s var(--ease-out); }
+.oc-biz-js .oc-biz-reveal.oc-biz-in { opacity: 1; translate: 0 0; }
+.oc-mark {
+  background: linear-gradient(#FFE000, #FFE000) no-repeat 100% 0 / 100% 100%;
+  padding: 0 0.16em; margin: 0 -0.04em; border-radius: 3px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+/* the marker is drawn under the word, from the start side (right, in Hebrew) */
+.oc-mark-sweep { background-size: 0 100%; animation: oc-mark-sweep 0.8s var(--ease-out) 0.75s forwards; }
+@keyframes oc-mark-sweep { to { background-size: 100% 100%; } }
+.oc-type { display: inline-block; min-width: 2ch; }
+.oc-caret { display: inline-block; margin-inline-start: 1px; font-weight: 400; animation: oc-caret 1s steps(2, start) infinite; }
+@keyframes oc-caret { to { opacity: 0; } }
+.oc-cta-arrow { animation: oc-nudge 1.6s ease-in-out infinite; }
+@keyframes oc-nudge { 0%, 100% { translate: 0 0; } 50% { translate: -5px 0; } }
+.oc-cue svg { animation: oc-cue 1.6s ease-in-out infinite; }
+@keyframes oc-cue { 0%, 100% { translate: 0 0; } 50% { translate: 0 5px; } }
+@media (prefers-reduced-motion: reduce) {
+  .oc-biz-js .oc-biz-reveal { opacity: 1; translate: 0 0; transition: none; }
+  .oc-mark-sweep { animation: none; background-size: 100% 100%; }
+  .oc-cta-arrow, .oc-cue svg, .oc-caret { animation: none; }
+}

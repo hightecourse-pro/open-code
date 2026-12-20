@@ -71,6 +71,19 @@ export async function unreadAlertCount(): Promise<number> {
   }
 }
 
+/** Business leads nobody answered yet - the פניות מעסקים sidebar badge (18/12). */
+export async function newBusinessLeadCount(): Promise<number> {
+  try {
+    const { count } = await createAdminClient()
+      .from("business_leads")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "new");
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Open member requests - the פניות לצוות sidebar badge. */
 export async function openRequestCount(): Promise<number> {
   try {
