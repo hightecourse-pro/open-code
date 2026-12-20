@@ -163,13 +163,14 @@ export function Landing() {
       <section id="form" className="bg-[#F1F3F4] border-t border-[#E5E7EA] scroll-mt-14">
         <div className="mx-auto max-w-[1080px] px-5 py-12 md:py-16">
           <div className="oc-biz-reveal mx-auto max-w-[760px] rounded-[18px] bg-white border border-[#E5E7EA] shadow-[0_24px_60px_rgba(12,13,16,0.10)] overflow-hidden">
-            <div className="flex items-end gap-3 bg-[#E9EBEE] px-4 pt-2.5" aria-hidden>
-              <span className="flex items-center gap-1.5 pb-3 pe-2">
+            {/* the window chrome reads left-to-right like the one in the film: dots on the left, the tab on the right */}
+            <div dir="ltr" className="flex items-end justify-between gap-3 bg-[#E9EBEE] px-4 pt-2.5" aria-hidden>
+              <span className="flex items-center gap-1.5 pb-3">
                 <i className="h-3 w-3 rounded-full bg-[#F15B4E]" />
                 <i className="h-3 w-3 rounded-full bg-[#F6BC08]" />
                 <i className="h-3 w-3 rounded-full bg-[#3BC14A]" />
               </span>
-              <span className="inline-flex items-center gap-2 rounded-t-[10px] bg-white px-4 py-2 text-[13px] font-bold">
+              <span dir="rtl" className="inline-flex items-center gap-2 rounded-t-[10px] bg-white px-4 py-2 text-[13px] font-bold">
                 <i className="h-2.5 w-2.5 rounded-full bg-[#FFE000] ring-2 ring-[#0C0D10]" />
                 המערכת שלך
               </span>
