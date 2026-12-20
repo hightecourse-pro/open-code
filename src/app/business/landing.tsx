@@ -119,6 +119,9 @@ export function Landing() {
                 פותחים לך דלת <span className="oc-mark oc-mark-sweep">לחלום</span>
               </span>
             </h1>
+            <p className="oc-arena-in [animation-delay:360ms] mt-5 max-w-[30rem] text-[17px] sm:text-[18px] md:text-[19px] font-bold leading-[1.55] text-[#0C0D10]" data-testid="biz-statement">
+              עמותת קוד פתוח תמצא עבורך את <span className="oc-mark">המתכנתת המתאימה ביותר</span> מתוך קהילת המתכנתות, בליווי מקצועי של מתכנתות מנוסות ובמחיר משתלם.
+            </p>
           </div>
 
           {/* the film - the mail's message, as she animated it; a click anywhere leads to the form */}
@@ -142,7 +145,6 @@ export function Landing() {
             <p className="oc-arena-in [animation-delay:420ms] font-display font-black text-[22px] sm:text-[25px] md:text-[27px] leading-[1.35]">
               בואי נבנה לך מערכת אחת שמנהלת את ה<TypeWords />
             </p>
-            <p className="oc-arena-in [animation-delay:560ms] mt-2 text-[15px] md:text-[16px] text-[#6F7378]">בנייה חד-פעמית, או שותפה טכנולוגית קבועה - נבין יחד מה מתאים לך.</p>
             <div className="oc-arena-in [animation-delay:700ms] mt-6 flex flex-wrap items-center gap-4">
               <a href="#form" className={`${BLACK_PILL} text-[16px] ps-7 pe-5 py-3.5 shadow-[0_12px_30px_rgba(12,13,16,0.22)]`} data-testid="biz-cta">
                 לפגישת היכרות ללא התחייבות
