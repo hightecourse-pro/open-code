@@ -16,12 +16,12 @@ import { LeadForm } from "./lead-form";
   does not - the name, one line that keeps typing what the system will run, and
   the door into the questionnaire. Two screens: the film, then the form.
 */
-// ״…שמנהלת את ה<מילה>״ - every word takes the ה prefix.
-const WORDS = ["הזמנות", "לקוחות", "סליקה", "שיחות", "בוטים", "אוטומציות", "אתר", "תוכן", "עסק"];
+// ״…שחוסכת לך <מילה>״ - what the one system saves her (the owner's words, 20.12: כסף, זמן, כוח אדם).
+const WORDS = ["כסף", "זמן", "כוח אדם"];
 const FILM_ALT =
   "בעלת עסק? עדיין משתמשת במגוון תוכנות שמישהו אחר תכנן? יש לך אוטומציות אבל אין לך מערכת אחת שמנהלת הכול? ה-AI עוד לא מנהל את העסק שלך מקצה לקצה? העולם זז קדימה - ואת לא יכולה להישאר מאחור. לפגישת היכרות ללא התחייבות";
 
-/** One line that keeps typing what the system will run - the word sits on the film's yellow marker. */
+/** One line that keeps typing what the system saves her - the word sits on the film's yellow marker. */
 function TypeWords() {
   const [text, setText] = useState(WORDS[0]);
   useEffect(() => {
@@ -151,7 +151,7 @@ export function Landing() {
           {/* the line, and the door into the form */}
           <div className="md:col-start-1 md:row-start-2 md:self-start">
             <p className="oc-arena-in [animation-delay:420ms] font-display font-black text-[22px] sm:text-[25px] md:text-[27px] leading-[1.35]">
-              בואי נבנה לך מערכת אחת שמנהלת את ה<TypeWords />
+              בואי נבנה לך מערכת אחת שחוסכת לך <TypeWords />
             </p>
             <div className="oc-arena-in [animation-delay:700ms] mt-6 flex flex-wrap items-center gap-4">
               <a href="#form" className={`${BLACK_PILL} text-[16px] ps-7 pe-5 py-3.5 shadow-[0_12px_30px_rgba(12,13,16,0.22)]`} data-testid="biz-cta">
