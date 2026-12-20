@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/ui";
 import { LeadForm } from "./lead-form";
 
@@ -96,20 +97,27 @@ export function Landing() {
     <div ref={root} dir="rtl" className="oc-biz min-h-screen bg-white text-[#0C0D10]">
       {/* ── top bar ── */}
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#E5E7EA]">
-        <div className="mx-auto max-w-[1120px] px-5 py-3 flex items-center justify-between gap-4">
-          <Link href="/" aria-label="קהילת קוד פתוח - לדף הבית" className="shrink-0">
-            <Logo width={104} priority />
-          </Link>
-          <a href="#form" className={`${BLACK_PILL} text-[13.5px] ps-4 pe-3 py-2`}>
-            לפגישת היכרות
-            <ArrowLeft size={15} className="oc-cta-arrow" />
-          </a>
+        <div className="mx-auto max-w-[1280px] px-5 py-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <Link href="/" aria-label="קהילת קוד פתוח - לדף הבית" className="shrink-0">
+              <Logo width={104} priority />
+            </Link>
+            <span aria-hidden className="h-7 w-px bg-[#DADDE2]" />
+            {/* her partner's mark, beside ours as in the film (cut from the film - replace with her file when it comes) */}
+            <Image src="/business/faingold.png" width={753} height={120} alt="FAINGOLD - המרכז לפיתוח מצוינות עסקית בהנהלת יעל פיינגולד" className="block h-[26px] sm:h-[30px] w-auto" data-testid="biz-faingold" priority />
+          </div>
+          <div className="hidden md:block">
+            <a href="#form" className={`${BLACK_PILL} text-[13.5px] ps-4 pe-3 py-2`}>
+              לפגישת היכרות
+              <ArrowLeft size={15} className="oc-cta-arrow" />
+            </a>
+          </div>
         </div>
       </header>
 
       {/* ── the film and the name ── */}
       <section className="relative" data-testid="biz-hero">
-        <div className="mx-auto max-w-[1120px] px-5 pt-9 pb-16 md:pt-12 md:pb-14 md:min-h-[calc(100svh-66px)] grid grid-cols-1 md:grid-cols-[0.86fr_1.14fr] md:grid-rows-[auto_auto] gap-x-10 gap-y-7 items-center content-center">
+        <div className="mx-auto max-w-[1280px] px-5 pt-8 pb-10 md:pt-10 md:pb-12 grid grid-cols-1 md:grid-cols-[0.86fr_1.14fr] md:grid-rows-[auto_auto] gap-x-12 gap-y-7 items-center">
           {/* the name */}
           <div className="md:col-start-1 md:row-start-1 md:self-end">
             <span className="oc-arena-in oc-mark inline-block font-bold text-[13px] leading-[1.6]">לבעלות עסקים</span>
@@ -155,15 +163,11 @@ export function Landing() {
           </div>
         </div>
 
-        <a href="#form" className="oc-cue absolute bottom-3 inset-x-0 mx-auto w-fit inline-flex flex-col items-center gap-0.5 text-[12.5px] font-bold text-[#6F7378] hover:text-[#0C0D10]">
-          לשאלון
-          <ArrowDown size={16} />
-        </a>
       </section>
 
       {/* ── the questionnaire - one window, one tab: המערכת שלך ── */}
       <section id="form" className="bg-[#F1F3F4] border-t border-[#E5E7EA] scroll-mt-14">
-        <div className="mx-auto max-w-[1080px] px-5 py-12 md:py-16">
+        <div className="mx-auto max-w-[1080px] px-5 py-10 md:py-12">
           <div className="oc-biz-reveal mx-auto max-w-[760px] rounded-[18px] bg-white border border-[#E5E7EA] shadow-[0_24px_60px_rgba(12,13,16,0.10)] overflow-hidden">
             {/* the window chrome reads left-to-right like the one in the film: dots on the left, the tab on the right */}
             <div dir="ltr" className="flex items-end justify-between gap-3 bg-[#E9EBEE] px-4 pt-2.5" aria-hidden>
