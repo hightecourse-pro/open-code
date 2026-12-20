@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { Check } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CHALLENGE_OPTIONS, DIRECTIONS, TEAM_SIZES, TOOL_OPTIONS, validateBusinessLead, type BusinessLeadInput } from "@/lib/business-leads";
 import { submitBusinessLead } from "./actions";
@@ -14,9 +14,12 @@ import { submitBusinessLead } from "./actions";
   cards. Checked here, then again on the server.
 */
 const input =
-  "w-full rounded-[14px] border border-ink-200 bg-white px-4 py-3 text-[15.5px] text-ink-1000 outline-none transition-colors placeholder:text-ink-400 focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/15";
-const label = "block font-display font-bold text-[14.5px] text-ink-900 mb-1.5";
-const qTitle = "font-display font-black text-[17px] text-ink-1000";
+  "w-full rounded-[12px] border border-[#DADDE2] bg-white px-4 py-3 text-[15.5px] text-[#0C0D10] outline-none transition-colors placeholder:text-[#9CA0A6] focus:border-[#0C0D10] focus:ring-2 focus:ring-[#FFE000]";
+const label = "block font-display font-bold text-[14.5px] text-[#0C0D10] mb-1.5";
+const qTitle = "font-display font-black text-[17px] text-[#0C0D10]";
+// what is on wears the film's yellow marker; what is off waits in white with a grey edge
+const ON = "border-[#0C0D10] bg-[#FFE000] text-[#0C0D10]";
+const OFF = "border-[#DADDE2] bg-white text-[#3A3D42] hover:border-[#0C0D10]";
 
 function Pill({ on, onClick, children, testId }: { on: boolean; onClick: () => void; children: React.ReactNode; testId: string }) {
   return (
@@ -27,7 +30,7 @@ function Pill({ on, onClick, children, testId }: { on: boolean; onClick: () => v
       data-testid={testId}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[14px] font-semibold transition-colors cursor-pointer",
-        on ? "border-brand-purple bg-tint-purple text-brand-purple" : "border-ink-200 bg-white text-ink-700 hover:border-brand-purple"
+        on ? ON : OFF
       )}
     >
       {on && <Check size={14} />}
@@ -92,18 +95,19 @@ export function LeadForm() {
 
   if (done) {
     return (
-      <div className="rounded-[22px] bg-[linear-gradient(160deg,#FDECF3_0%,#F2EBF7_55%,#ECEEF8_100%)] border border-[#DDC9EC] px-6 py-8 text-center" data-testid="biz-success">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-brand-gradient text-white shadow-glow-pink">
+      <div className="rounded-[18px] bg-[#FFE000] px-6 py-8 text-center text-[#0C0D10]" data-testid="biz-success">
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#0C0D10] text-white">
           <Check size={24} />
         </span>
-        <h3 className="mt-4 font-display font-black text-[26px] text-ink-1000">קיבלנו, תודה</h3>
-        <p className="mt-2 text-[16px] text-ink-700 leading-relaxed">
+        <h3 className="mt-4 font-display font-black text-[26px]">קיבלנו, תודה</h3>
+        <p className="mt-2 text-[16px] leading-relaxed">
           נחזור אלייך בימים הקרובים לתיאום פגישת היכרות ללא התחייבות.
           <br />
           שלחנו לך גם אישור למייל.
         </p>
-        <Link href="/" className="mt-5 inline-flex items-center rounded-full border border-brand-purple text-brand-purple font-semibold text-[14px] px-5 py-2.5 hover:bg-tint-purple transition">
+        <Link href="/" className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#0C0D10] text-white font-bold text-[14px] ps-5 pe-4 py-2.5 hover:bg-black transition">
           להכיר את קהילת קוד פתוח
+          <ArrowLeft size={15} />
         </Link>
       </div>
     );
@@ -130,8 +134,8 @@ export function LeadForm() {
               data-testid={`biz-size-${t.key}`}
               onClick={() => setTeamSize(t.key)}
               className={cn(
-                "rounded-[14px] border px-3 py-3 text-[14.5px] font-semibold transition-colors cursor-pointer",
-                teamSize === t.key ? "border-brand-purple bg-tint-purple text-brand-purple" : "border-ink-200 bg-white text-ink-700 hover:border-brand-purple"
+                "rounded-[12px] border px-3 py-3 text-[14.5px] font-semibold transition-colors cursor-pointer",
+                teamSize === t.key ? ON : OFF
               )}
             >
               {t.label}
@@ -183,12 +187,12 @@ export function LeadForm() {
               data-testid={`biz-direction-${d.key}`}
               onClick={() => setDirection(d.key)}
               className={cn(
-                "text-start rounded-[16px] border px-4 py-3.5 transition-colors cursor-pointer flex flex-col gap-1",
-                direction === d.key ? "border-brand-purple bg-tint-purple" : "border-ink-200 bg-white hover:border-brand-purple"
+                "text-start rounded-[12px] border px-4 py-3.5 transition-colors cursor-pointer flex flex-col gap-1",
+                direction === d.key ? ON : OFF
               )}
             >
-              <span className={cn("font-display font-bold text-[14.5px]", direction === d.key ? "text-brand-purple" : "text-ink-1000")}>{d.label}</span>
-              <span className="text-[12.5px] text-ink-500 leading-snug">{d.hint}</span>
+              <span className="font-display font-bold text-[14.5px] text-[#0C0D10]">{d.label}</span>
+              <span className={cn("text-[12.5px] leading-snug", direction === d.key ? "text-[#4A4E55]" : "text-[#6F7378]")}>{d.hint}</span>
             </button>
           ))}
         </div>
@@ -239,7 +243,7 @@ export function LeadForm() {
       </fieldset>
 
       {error && (
-        <p role="alert" className="rounded-[14px] bg-danger-bg text-danger px-4 py-3 text-[14.5px] font-semibold" data-testid="biz-error">
+        <p role="alert" className="rounded-[12px] bg-danger-bg text-danger px-4 py-3 text-[14.5px] font-semibold" data-testid="biz-error">
           {error}
         </p>
       )}
@@ -249,11 +253,12 @@ export function LeadForm() {
           type="submit"
           disabled={pending}
           data-testid="biz-submit"
-          className="inline-flex items-center justify-center rounded-full bg-brand-gradient text-white font-display font-black text-[16px] px-8 py-3.5 shadow-glow-pink hover:brightness-105 transition disabled:opacity-60 cursor-pointer"
+          className="inline-flex items-center justify-center gap-3 rounded-full bg-[#0C0D10] text-white font-display font-black text-[16px] ps-8 pe-6 py-3.5 shadow-[0_12px_30px_rgba(12,13,16,0.22)] hover:bg-black hover:-translate-y-0.5 transition disabled:opacity-60 cursor-pointer"
         >
           {pending ? "שולח…" : "לתיאום פגישת היכרות"}
+          {!pending && <ArrowLeft size={19} className="oc-cta-arrow" />}
         </button>
-        <span className="text-[13px] text-ink-500">הפרטים נשמרים אצל צוות קוד פתוח בלבד, לצורך החזרה אלייך.</span>
+        <span className="text-[13px] text-[#6F7378]">הפרטים נשמרים אצל צוות קוד פתוח בלבד, לצורך החזרה אלייך.</span>
       </div>
     </form>
   );

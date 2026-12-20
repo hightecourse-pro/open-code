@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     locale: "he_IL",
     title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: "/logo-opencode.png" }],
+    images: [{ url: "/business/intro-poster.png", width: 960, height: 540, alt: "קוד פתוח - פותחים לך דלת לחלום" }],
   },
 };
 
