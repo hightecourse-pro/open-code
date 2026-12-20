@@ -406,10 +406,8 @@
 @keyframes oc-caret { to { opacity: 0; } }
 .oc-cta-arrow { animation: oc-nudge 1.6s ease-in-out infinite; }
 @keyframes oc-nudge { 0%, 100% { translate: 0 0; } 50% { translate: -5px 0; } }
-.oc-cue svg { animation: oc-cue 1.6s ease-in-out infinite; }
-@keyframes oc-cue { 0%, 100% { translate: 0 0; } 50% { translate: 0 5px; } }
+
 @media (prefers-reduced-motion: reduce) {
   .oc-biz-js .oc-biz-reveal { opacity: 1; translate: 0 0; transition: none; }
   .oc-mark-sweep { animation: none; background-size: 100% 100%; }
-  .oc-cta-arrow, .oc-cue svg, .oc-caret { animation: none; }
-}
+.oc-cta-arrow, .oc-caret { animation: none; }}
