@@ -16,12 +16,20 @@ import { LeadForm } from "./lead-form";
   does not - the name, one line that keeps typing what the system will run, and
   the door into the questionnaire. Two screens: the film, then the form.
 */
-// ״…שמנהלת את ה<מילה>״ - every word takes the ה prefix.
-const WORDS = ["הזמנות", "לקוחות", "סליקה", "שיחות", "בוטים", "אוטומציות", "אתר", "תוכן", "עסק"];
+// ״בואי נבנה לך פתרון מושלם ש…״ (the owner's opening, 20.12) - the marker interleaves what the solution runs with
+// what it saves her (her words: כסף, זמן, כוח אדם). The ש prefix rides inside the marker, so the line never breaks after it.
+const WORDS = [
+  "שחוסך לך כסף", "שמנהל את ההזמנות",
+  "שחוסך לך זמן", "שמנהל את הלקוחות",
+  "שחוסך לך כוח אדם", "שמנהל את הסליקה",
+  "שחוסך לך כסף", "שמנהל את האוטומציות",
+  "שחוסך לך זמן", "שמנהל את השיחות",
+  "שחוסך לך כוח אדם", "שמנהל את העסק",
+];
 const FILM_ALT =
   "בעלת עסק? עדיין משתמשת במגוון תוכנות שמישהו אחר תכנן? יש לך אוטומציות אבל אין לך מערכת אחת שמנהלת הכול? ה-AI עוד לא מנהל את העסק שלך מקצה לקצה? העולם זז קדימה - ואת לא יכולה להישאר מאחור. לפגישת היכרות ללא התחייבות";
 
-/** One line that keeps typing what the system will run - the word sits on the film's yellow marker. */
+/** One line that keeps typing what the solution runs and what it saves her - the phrase sits on the film's yellow marker. */
 function TypeWords() {
   const [text, setText] = useState(WORDS[0]);
   useEffect(() => {
@@ -32,7 +40,7 @@ function TypeWords() {
     const step = () => {
       if (phase === "hold") {
         phase = "del";
-        timer = window.setTimeout(step, 1500);
+        timer = window.setTimeout(step, 1600);
         return;
       }
       if (phase === "del") {
@@ -42,13 +50,13 @@ function TypeWords() {
           wi = (wi + 1) % WORDS.length;
           phase = "type";
         }
-        timer = window.setTimeout(step, 45);
+        timer = window.setTimeout(step, 35);
         return;
       }
       len += 1;
       setText(WORDS[wi].slice(0, len));
       if (len >= WORDS[wi].length) phase = "hold";
-      timer = window.setTimeout(step, 85);
+      timer = window.setTimeout(step, 70);
     };
     timer = window.setTimeout(step, 1200);
     return () => window.clearTimeout(timer);
@@ -150,8 +158,12 @@ export function Landing() {
 
           {/* the line, and the door into the form */}
           <div className="md:col-start-1 md:row-start-2 md:self-start">
-            <p className="oc-arena-in [animation-delay:420ms] font-display font-black text-[22px] sm:text-[25px] md:text-[27px] leading-[1.35]">
-              בואי נבנה לך מערכת אחת שמנהלת את ה<TypeWords />
+            <p className="oc-arena-in [animation-delay:420ms] font-display font-black text-[22px] sm:text-[25px] md:text-[27px] leading-[1.35]" data-testid="biz-line">
+              בואי נבנה לך פתרון מושלם
+              {/* the marker phrase always has its own line: nothing jumps between short and long phrases */}
+              <span className="block">
+                <TypeWords />
+              </span>
             </p>
             <div className="oc-arena-in [animation-delay:700ms] mt-6 flex flex-wrap items-center gap-4">
               <a href="#form" className={`${BLACK_PILL} text-[16px] ps-7 pe-5 py-3.5 shadow-[0_12px_30px_rgba(12,13,16,0.22)]`} data-testid="biz-cta">

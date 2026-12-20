@@ -401,7 +401,7 @@
 /* the marker is drawn under the word, from the start side (right, in Hebrew) */
 .oc-mark-sweep { background-size: 0 100%; animation: oc-mark-sweep 0.8s var(--ease-out) 0.75s forwards; }
 @keyframes oc-mark-sweep { to { background-size: 100% 100%; } }
-.oc-type { display: inline-block; min-width: 2ch; }
+.oc-type { display: inline-block; min-width: 2ch; white-space: nowrap; }
 .oc-caret { display: inline-block; margin-inline-start: 1px; font-weight: 400; animation: oc-caret 1s steps(2, start) infinite; }
 @keyframes oc-caret { to { opacity: 0; } }
 .oc-cta-arrow { animation: oc-nudge 1.6s ease-in-out infinite; }
