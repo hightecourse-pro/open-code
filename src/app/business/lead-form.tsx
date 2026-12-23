@@ -14,12 +14,12 @@ import { submitBusinessLead } from "./actions";
   cards. Checked here, then again on the server.
 */
 const input =
-  "w-full rounded-[12px] border border-[#DADDE2] bg-white px-4 py-3 text-[15.5px] text-[#0C0D10] outline-none transition-colors placeholder:text-[#9CA0A6] focus:border-[#0C0D10] focus:ring-2 focus:ring-[#FFE000]";
-const label = "block font-display font-bold text-[14.5px] text-[#0C0D10] mb-1.5";
-const qTitle = "font-display font-black text-[17px] text-[#0C0D10]";
-// what is on wears the film's yellow marker; what is off waits in white with a grey edge
-const ON = "border-[#0C0D10] bg-[#FFE000] text-[#0C0D10]";
-const OFF = "border-[#DADDE2] bg-white text-[#3A3D42] hover:border-[#0C0D10]";
+  "w-full rounded-[12px] border border-[#DADDE2] bg-white px-4 py-3 text-[15.5px] text-[#110E3A] outline-none transition-colors placeholder:text-[#9CA0A6] focus:border-[#C81E5D] focus:ring-2 focus:ring-[#C81E5D]/25";
+const label = "block font-display font-bold text-[14.5px] text-[#110E3A] mb-1.5";
+const qTitle = "font-display font-black text-[17px] text-[#110E3A]";
+// what is on wears the film's pink marker with white type; what is off waits in white with a grey edge
+const ON = "border-[#C81E5D] bg-[#C81E5D] text-white";
+const OFF = "border-[#DADDE2] bg-white text-[#3A3D42] hover:border-[#110E3A]";
 
 function Pill({ on, onClick, children, testId }: { on: boolean; onClick: () => void; children: React.ReactNode; testId: string }) {
   return (
@@ -95,8 +95,8 @@ export function LeadForm() {
 
   if (done) {
     return (
-      <div className="rounded-[18px] bg-[#FFE000] px-6 py-8 text-center text-[#0C0D10]" data-testid="biz-success">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#0C0D10] text-white">
+      <div className="rounded-[18px] oc-biz-grad px-6 py-8 text-center text-white" data-testid="biz-success">
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#110E3A]">
           <Check size={24} />
         </span>
         <h3 className="mt-4 font-display font-black text-[26px]">קיבלנו, תודה</h3>
@@ -105,7 +105,7 @@ export function LeadForm() {
           <br />
           שלחנו לך גם אישור למייל.
         </p>
-        <Link href="/" className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#0C0D10] text-white font-bold text-[14px] ps-5 pe-4 py-2.5 hover:bg-black transition">
+        <Link href="/" className="mt-5 inline-flex items-center gap-2 rounded-full bg-white text-[#110E3A] font-bold text-[14px] ps-5 pe-4 py-2.5 hover:bg-[#F6F3F8] transition">
           להכיר את קהילת קוד פתוח
           <ArrowLeft size={15} />
         </Link>
@@ -191,8 +191,8 @@ export function LeadForm() {
                 direction === d.key ? ON : OFF
               )}
             >
-              <span className="font-display font-bold text-[14.5px] text-[#0C0D10]">{d.label}</span>
-              <span className={cn("text-[12.5px] leading-snug", direction === d.key ? "text-[#4A4E55]" : "text-[#6F7378]")}>{d.hint}</span>
+              <span className={cn("font-display font-bold text-[14.5px]", direction === d.key ? "text-white" : "text-[#110E3A]")}>{d.label}</span>
+              <span className={cn("text-[12.5px] leading-snug", direction === d.key ? "text-white/85" : "text-[#6F7378]")}>{d.hint}</span>
             </button>
           ))}
         </div>
@@ -253,7 +253,7 @@ export function LeadForm() {
           type="submit"
           disabled={pending}
           data-testid="biz-submit"
-          className="inline-flex items-center justify-center gap-3 rounded-full bg-[#0C0D10] text-white font-display font-black text-[16px] ps-8 pe-6 py-3.5 shadow-[0_12px_30px_rgba(12,13,16,0.22)] hover:bg-black hover:-translate-y-0.5 transition disabled:opacity-60 cursor-pointer"
+          className="inline-flex items-center justify-center gap-3 rounded-full oc-biz-grad text-white font-display font-black text-[16px] ps-8 pe-6 py-3.5 shadow-[0_12px_30px_rgba(200,30,93,0.28)] hover:brightness-110 hover:-translate-y-0.5 transition disabled:opacity-60 cursor-pointer"
         >
           {pending ? "שולח…" : "לתיאום פגישת היכרות"}
           {!pending && <ArrowLeft size={19} className="oc-cta-arrow" />}

@@ -387,20 +387,25 @@
 }
 
 /* /business - the business owners' page in the language of the owner's mail film
-   (20/12, ״תשלב את הגיף… ותישאר בשפה העיצובית שלו״): white, black display type, a
-   yellow marker, a browser window with tabs, a black pill with an arrow. The film is
-   the animation; the page adds only quiet motion around it - the marker that sweeps
-   under ״לחלום״, the word that keeps typing on a marker, the arrow that nudges. */
+   (20/12, ״תשלב את הגיף… ותישאר בשפה העיצובית שלו״; v11 on 23/12, ״תחליף את הצבעים״):
+   white, navy display type, a pink marker with white type, a browser window with tabs,
+   a pill in the film's closing pink-to-purple gradient. The film is the animation; the
+   page adds only quiet motion around it - the marker that sweeps under ״לחלום״, the
+   phrase that keeps typing on a marker, the arrow that nudges. */
 .oc-biz-js .oc-biz-reveal { opacity: 0; translate: 0 22px; transition: opacity 0.75s var(--ease-out), translate 0.75s var(--ease-out); }
 .oc-biz-js .oc-biz-reveal.oc-biz-in { opacity: 1; translate: 0 0; }
 .oc-mark {
-  background: linear-gradient(#FFE000, #FFE000) no-repeat 100% 0 / 100% 100%;
+  background: linear-gradient(#C81E5D, #C81E5D) no-repeat 100% 0 / 100% 100%;
+  color: #fff;
   padding: 0 0.16em; margin: 0 -0.04em; border-radius: 3px;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-/* the marker is drawn under the word, from the start side (right, in Hebrew) */
-.oc-mark-sweep { background-size: 0 100%; animation: oc-mark-sweep 0.8s var(--ease-out) 0.75s forwards; }
+/* the marker is drawn under the word, from the start side (right, in Hebrew); the type turns white only once the pink is under it */
+.oc-mark-sweep { background-size: 0 100%; color: #110E3A; animation: oc-mark-sweep 0.8s var(--ease-out) 0.75s forwards, oc-mark-ink 0.25s linear 1.4s forwards; }
 @keyframes oc-mark-sweep { to { background-size: 100% 100%; } }
+@keyframes oc-mark-ink { to { color: #fff; } }
+/* the film's closing slide: pink at the top start corner, purple at the bottom end */
+.oc-biz-grad { background-image: linear-gradient(115deg, #D04074 0%, #C92C67 28%, #7A3E89 72%, #42408C 100%); }
 .oc-type { display: inline-block; min-width: 2ch; white-space: nowrap; }
 .oc-caret { display: inline-block; margin-inline-start: 1px; font-weight: 400; animation: oc-caret 1s steps(2, start) infinite; }
 @keyframes oc-caret { to { opacity: 0; } }
@@ -409,5 +414,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .oc-biz-js .oc-biz-reveal { opacity: 1; translate: 0 0; transition: none; }
-  .oc-mark-sweep { animation: none; background-size: 100% 100%; }
+  .oc-mark-sweep { animation: none; background-size: 100% 100%; color: #fff; }
 .oc-cta-arrow, .oc-caret { animation: none; }}
