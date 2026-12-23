@@ -95,8 +95,8 @@ export function LeadForm() {
 
   if (done) {
     return (
-      <div className="rounded-[18px] oc-biz-grad px-6 py-8 text-center text-white" data-testid="biz-success">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#110E3A]">
+      <div className="rounded-[18px] oc-biz-night px-6 py-8 text-center text-white" data-testid="biz-success">
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#C81E5D]">
           <Check size={24} />
         </span>
         <h3 className="mt-4 font-display font-black text-[26px]">קיבלנו, תודה</h3>
@@ -105,7 +105,8 @@ export function LeadForm() {
           <br />
           שלחנו לך גם אישור למייל.
         </p>
-        <Link href="/" className="mt-5 inline-flex items-center gap-2 rounded-full bg-white text-[#110E3A] font-bold text-[14px] ps-5 pe-4 py-2.5 hover:bg-[#F6F3F8] transition">
+        {/* the film's closing button: a white pill with pink type and a pink arrow */}
+        <Link href="/" className="mt-5 inline-flex items-center gap-2 rounded-full bg-white text-[#C81E5D] font-bold text-[14px] ps-5 pe-4 py-2.5 hover:bg-[#FFF1F6] transition">
           להכיר את קהילת קוד פתוח
           <ArrowLeft size={15} />
         </Link>
@@ -253,7 +254,7 @@ export function LeadForm() {
           type="submit"
           disabled={pending}
           data-testid="biz-submit"
-          className="inline-flex items-center justify-center gap-3 rounded-full oc-biz-grad text-white font-display font-black text-[16px] ps-8 pe-6 py-3.5 shadow-[0_12px_30px_rgba(200,30,93,0.28)] hover:brightness-110 hover:-translate-y-0.5 transition disabled:opacity-60 cursor-pointer"
+          className="inline-flex items-center justify-center gap-3 rounded-full bg-[#110E3A] text-white font-display font-black text-[16px] ps-8 pe-6 py-3.5 shadow-[0_12px_30px_rgba(200,30,93,0.28)] hover:bg-[#2A2566] hover:-translate-y-0.5 transition disabled:opacity-60 cursor-pointer"
         >
           {pending ? "שולח…" : "לתיאום פגישת היכרות"}
           {!pending && <ArrowLeft size={19} className="oc-cta-arrow" />}

@@ -8,10 +8,11 @@ import { LeadForm } from "./lead-form";
 
 /*
   The business owners' page, in the language of the owner's mail film (20/12,
-  ״תשלב את הגיף… ותישאר בשפה העיצובית שלו״; v11 on 23/12, ״תחליף את הצבעים״):
-  white, heavy navy type, a pink marker with white type on the word that
-  matters, a browser window with too many tabs, and the film's closing
-  pink-to-purple gradient on the pills. The film (public/business/intro.gif,
+  ״תשלב את הגיף… ותישאר בשפה העיצובית שלו״; v11 on 23/12, ״תחליף את הצבעים״;
+  v13 the same day, ״תעלה ותתאים״): white, heavy navy type, a pink marker with
+  white type on the word that matters, a browser window with too many tabs,
+  navy pills with the film's pink arrow, and the film's closing night-navy
+  field (a pink glow, a dot grid) under the band and the thank-you card. The film (public/business/intro.gif,
   19.8s loop) carries the mail's message and is the animation; the page says
   only what the film does not - the name, one line that keeps typing what the
   solution runs and saves, and the door into the questionnaire. Two screens:
@@ -96,7 +97,7 @@ function useReveal(root: React.RefObject<HTMLDivElement | null>) {
   }, [root]);
 }
 
-const PILL = "inline-flex items-center gap-3 rounded-full oc-biz-grad text-white font-display font-black transition hover:-translate-y-0.5 hover:brightness-110";
+const PILL = "inline-flex items-center gap-3 rounded-full bg-[#110E3A] text-white font-display font-black transition hover:-translate-y-0.5 hover:bg-[#2A2566]";
 
 export function Landing() {
   const root = useRef<HTMLDivElement | null>(null);
@@ -176,11 +177,11 @@ export function Landing() {
       </section>
 
       {/* ── the objection, answered right before the ask (the owner, 23/12, her words): why a programmer at all.
-            The film's closing slide carries it - its gradient, white type, the question boxed like ״עסק?״ in the opener. ── */}
-      <section className="oc-biz-grad text-white" data-testid="biz-why">
+            The film's closing slide carries it - its night-navy field, white type, the question in the pink box like ״ואת״. ── */}
+      <section className="oc-biz-night text-white" data-testid="biz-why">
         <div className="oc-biz-reveal mx-auto max-w-[1280px] px-5 py-9 md:py-11 grid grid-cols-1 md:grid-cols-[0.86fr_1.14fr] gap-x-12 gap-y-4 items-center">
           <h2 className="font-display font-black text-[30px] sm:text-[36px] md:text-[44px] leading-[1.1] tracking-[-0.01em]">
-            למה דווקא <span className="oc-mark oc-mark-inv">מתכנתת?</span>
+            למה דווקא <span className="oc-mark">מתכנתת?</span>
           </h2>
           <p className="max-w-[36rem] text-[17px] sm:text-[18px] md:text-[20px] font-bold leading-[1.55]">
             רק מתכנתת יודעת באמת איך מערכות גדולות עובדות, איך עובד המנוע מאחורה ואיך נכון להפוך הכל לתהליך אחד משומן ומאורגן שיזניק את העסק שלך קדימה.
