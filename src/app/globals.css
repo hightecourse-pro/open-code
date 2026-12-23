@@ -404,6 +404,8 @@
 .oc-mark-sweep { background-size: 0 100%; color: #110E3A; animation: oc-mark-sweep 0.8s var(--ease-out) 0.75s forwards, oc-mark-ink 0.25s linear 1.4s forwards; }
 @keyframes oc-mark-sweep { to { background-size: 100% 100%; } }
 @keyframes oc-mark-ink { to { color: #fff; } }
+/* on the gradient the marker inverts: a white box with navy type, like ״ואת״ on the film's last slide */
+.oc-mark-inv { background-image: linear-gradient(#fff, #fff); color: #110E3A; }
 /* the film's closing slide: pink at the top start corner, purple at the bottom end */
 .oc-biz-grad { background-image: linear-gradient(115deg, #D04074 0%, #C92C67 28%, #7A3E89 72%, #42408C 100%); }
 .oc-type { display: inline-block; min-width: 2ch; white-space: nowrap; }

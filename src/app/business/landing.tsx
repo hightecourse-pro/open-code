@@ -134,7 +134,7 @@ export function Landing() {
               </span>
             </h1>
             <p className="oc-arena-in [animation-delay:360ms] mt-5 max-w-[30rem] text-[17px] sm:text-[18px] md:text-[19px] font-bold leading-[1.55] text-[#110E3A]" data-testid="biz-statement">
-              עמותת קוד פתוח תמצא עבורך את <span className="oc-mark">המתכנתת המתאימה ביותר</span> מתוך קהילת המתכנתות, בליווי מקצועי של מתכנתות מנוסות ובמחיר משתלם.
+              עמותת קוד פתוח תמצא עבורך את <span className="oc-mark whitespace-nowrap">המתכנתת המתאימה ביותר</span> מתוך קהילת המתכנתות, בליווי מקצועי של מתכנתות מנוסות ובמחיר משתלם.
             </p>
           </div>
 
@@ -173,6 +173,19 @@ export function Landing() {
           </div>
         </div>
 
+      </section>
+
+      {/* ── the objection, answered right before the ask (the owner, 23/12, her words): why a programmer at all.
+            The film's closing slide carries it - its gradient, white type, the question boxed like ״עסק?״ in the opener. ── */}
+      <section className="oc-biz-grad text-white" data-testid="biz-why">
+        <div className="oc-biz-reveal mx-auto max-w-[1280px] px-5 py-9 md:py-11 grid grid-cols-1 md:grid-cols-[0.86fr_1.14fr] gap-x-12 gap-y-4 items-center">
+          <h2 className="font-display font-black text-[30px] sm:text-[36px] md:text-[44px] leading-[1.1] tracking-[-0.01em]">
+            למה דווקא <span className="oc-mark oc-mark-inv">מתכנתת?</span>
+          </h2>
+          <p className="max-w-[36rem] text-[17px] sm:text-[18px] md:text-[20px] font-bold leading-[1.55]">
+            רק מתכנתת יודעת באמת איך מערכות גדולות עובדות, איך עובד המנוע מאחורה ואיך נכון להפוך הכל לתהליך אחד משומן ומאורגן שיזניק את העסק שלך קדימה.
+          </p>
+        </div>
       </section>
 
       {/* ── the questionnaire - one window, one tab: המערכת שלך ── */}
