@@ -135,7 +135,7 @@ export function Landing() {
               </span>
             </h1>
             <p className="oc-arena-in [animation-delay:360ms] mt-5 max-w-[30rem] text-[17px] sm:text-[18px] md:text-[19px] font-bold leading-[1.55] text-[#110E3A]" data-testid="biz-statement">
-              עמותת קוד פתוח תמצא עבורך את <span className="oc-mark whitespace-nowrap">המתכנתת המתאימה ביותר</span> מתוך קהילת המתכנתות, בליווי מקצועי של מתכנתות מנוסות ובמחיר משתלם.
+              עמותת קוד פתוח תמצא עבורך את <span className="oc-mark whitespace-nowrap">המתכנתת המתאימה ביותר</span> מתוך קהילת המתכנתות, בליווי מקצועי של ארכיטקטיות מנוסות ובמחיר משתלם.
             </p>
           </div>
 
@@ -183,9 +183,14 @@ export function Landing() {
           <h2 className="font-display font-black text-[30px] sm:text-[36px] md:text-[44px] leading-[1.1] tracking-[-0.01em]">
             למה דווקא <span className="oc-mark">מתכנתת?</span>
           </h2>
-          {/* her words (23.12, second wording); the words she named wear pink type - on one line, so JSX keeps every space */}
+          {/* her words (23.12, second wording). Four single words in pink (״תדגיש רק מילים בודדות״); the lines break where her
+              phrases end (״תסדר מעברי שורה נכונים״) once the column is wide enough for each line (lg+); narrower, the text flows.
+              Each line stays one JSX line so no space is lost between text and spans. */}
           <p className="max-w-[36rem] text-[17px] sm:text-[18px] md:text-[20px] font-bold leading-[1.55]" data-testid="biz-why-answer">
-            רק <span className="oc-pink">מתכנתת</span> יודעת באמת איך מערכות <span className="oc-pink">גדולות</span> עובדות, איך <span className="oc-pink">הארכיטקטורה</span> בנויה, איך עובד <span className="oc-pink">המנוע</span> מאחורה ואיך נכון להפוך הכל לתהליך אחד <span className="oc-pink">משומן, מאובטח ומאורגן</span> שיזניק את העסק שלך קדימה.
+            רק מתכנתת יודעת באמת איך מערכות גדולות עובדות,<br className="hidden lg:inline" />
+            {" "}איך <span className="oc-pink">הארכיטקטורה</span> בנויה, איך עובד <span className="oc-pink">המנוע</span> מאחורה<br className="hidden lg:inline" />
+            {" "}ואיך נכון להפוך הכל לתהליך <span className="oc-pink">אחד</span> משומן, <span className="oc-pink">מאובטח</span> ומאורגן<br className="hidden lg:inline" />
+            {" "}שיזניק את העסק שלך קדימה.
           </p>
         </div>
       </section>
