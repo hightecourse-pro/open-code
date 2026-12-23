@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -9,12 +8,15 @@ import { LeadForm } from "./lead-form";
 
 /*
   The business owners' page, in the language of the owner's mail film (20/12,
-  ״תשלב את הגיף… ותישאר בשפה העיצובית שלו״): white, heavy black type, a yellow
-  marker on the word that matters, a browser window with too many tabs, a black
-  pill with an arrow. The film (public/business/intro.gif, 16.8s loop) carries
-  the mail's message and is the animation; the page says only what the film
-  does not - the name, one line that keeps typing what the system will run, and
-  the door into the questionnaire. Two screens: the film, then the form.
+  ״תשלב את הגיף… ותישאר בשפה העיצובית שלו״; v11 on 23/12, ״תחליף את הצבעים״;
+  v13 the same day, ״תעלה ותתאים״): white, heavy navy type, a pink marker with
+  white type on the word that matters, a browser window with too many tabs,
+  navy pills with the film's pink arrow, and the film's closing night-navy
+  field (a pink glow, a dot grid) under the band and the thank-you card. The film (public/business/intro.gif,
+  19.8s loop) carries the mail's message and is the animation; the page says
+  only what the film does not - the name, one line that keeps typing what the
+  solution runs and saves, and the door into the questionnaire. Two screens:
+  the film, then the form. Our logo alone in the top bar, as in the film.
 */
 // ״בואי נבנה לך פתרון מושלם ש…״ (the owner's opening, 20.12) - the marker interleaves what the solution runs with
 // what it saves her (her words: כסף, זמן, כוח אדם). The ש prefix rides inside the marker, so the line never breaks after it.
@@ -29,7 +31,7 @@ const WORDS = [
 const FILM_ALT =
   "בעלת עסק? עדיין משתמשת במגוון תוכנות שמישהו אחר תכנן? יש לך אוטומציות אבל אין לך מערכת אחת שמנהלת הכול? ה-AI עוד לא מנהל את העסק שלך מקצה לקצה? העולם זז קדימה - ואת לא יכולה להישאר מאחור. לפגישת היכרות ללא התחייבות";
 
-/** One line that keeps typing what the solution runs and what it saves her - the phrase sits on the film's yellow marker. */
+/** One line that keeps typing what the solution runs and what it saves her - the phrase sits on the film's pink marker. */
 function TypeWords() {
   const [text, setText] = useState(WORDS[0]);
   useEffect(() => {
@@ -95,27 +97,24 @@ function useReveal(root: React.RefObject<HTMLDivElement | null>) {
   }, [root]);
 }
 
-const BLACK_PILL = "inline-flex items-center gap-3 rounded-full bg-[#0C0D10] text-white font-display font-black transition hover:-translate-y-0.5 hover:bg-black";
+const PILL = "inline-flex items-center gap-3 rounded-full bg-[#110E3A] text-white font-display font-black transition hover:-translate-y-0.5 hover:bg-[#2A2566]";
 
 export function Landing() {
   const root = useRef<HTMLDivElement | null>(null);
   useReveal(root);
 
   return (
-    <div ref={root} dir="rtl" className="oc-biz min-h-screen bg-white text-[#0C0D10]">
+    <div ref={root} dir="rtl" className="oc-biz min-h-screen bg-white text-[#110E3A]">
       {/* ── top bar ── */}
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#E5E7EA]">
         <div className="mx-auto max-w-[1280px] px-5 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 sm:gap-5">
+          <div className="flex items-center">
             <Link href="/" aria-label="קהילת קוד פתוח - לדף הבית" className="shrink-0">
               <Logo width={104} priority />
             </Link>
-            <span aria-hidden className="h-7 w-px bg-[#DADDE2]" />
-            {/* her partner's mark, beside ours as in the film (cut from the film - replace with her file when it comes) */}
-            <Image src="/business/faingold.png" width={753} height={120} alt="FAINGOLD - המרכז לפיתוח מצוינות עסקית בהנהלת יעל פיינגולד" className="block h-[26px] sm:h-[30px] w-auto" data-testid="biz-faingold" priority />
           </div>
           <div className="hidden md:block">
-            <a href="#form" className={`${BLACK_PILL} text-[13.5px] ps-4 pe-3 py-2`}>
+            <a href="#form" className={`${PILL} text-[13.5px] ps-4 pe-3 py-2`}>
               לפגישת היכרות
               <ArrowLeft size={15} className="oc-cta-arrow" />
             </a>
@@ -135,8 +134,8 @@ export function Landing() {
                 פותחים לך דלת <span className="oc-mark oc-mark-sweep">לחלום</span>
               </span>
             </h1>
-            <p className="oc-arena-in [animation-delay:360ms] mt-5 max-w-[30rem] text-[17px] sm:text-[18px] md:text-[19px] font-bold leading-[1.55] text-[#0C0D10]" data-testid="biz-statement">
-              עמותת קוד פתוח תמצא עבורך את <span className="oc-mark">המתכנתת המתאימה ביותר</span> מתוך קהילת המתכנתות, בליווי מקצועי של מתכנתות מנוסות ובמחיר משתלם.
+            <p className="oc-arena-in [animation-delay:360ms] mt-5 max-w-[30rem] text-[17px] sm:text-[18px] md:text-[19px] font-bold leading-[1.55] text-[#110E3A]" data-testid="biz-statement">
+              עמותת קוד פתוח תמצא עבורך את <span className="oc-mark whitespace-nowrap">המתכנתת המתאימה ביותר</span> מתוך קהילת המתכנתות, בליווי מקצועי של מתכנתות מנוסות ובמחיר משתלם.
             </p>
           </div>
 
@@ -166,7 +165,7 @@ export function Landing() {
               </span>
             </p>
             <div className="oc-arena-in [animation-delay:700ms] mt-6 flex flex-wrap items-center gap-4">
-              <a href="#form" className={`${BLACK_PILL} text-[16px] ps-7 pe-5 py-3.5 shadow-[0_12px_30px_rgba(12,13,16,0.22)]`} data-testid="biz-cta">
+              <a href="#form" className={`${PILL} text-[16px] ps-7 pe-5 py-3.5 shadow-[0_12px_30px_rgba(200,30,93,0.28)]`} data-testid="biz-cta">
                 לפגישת היכרות ללא התחייבות
                 <ArrowLeft size={20} className="oc-cta-arrow" />
               </a>
@@ -175,6 +174,19 @@ export function Landing() {
           </div>
         </div>
 
+      </section>
+
+      {/* ── the objection, answered right before the ask (the owner, 23/12, her words): why a programmer at all.
+            The film's closing slide carries it - its night-navy field, white type, the question in the pink box like ״ואת״. ── */}
+      <section className="oc-biz-night text-white" data-testid="biz-why">
+        <div className="oc-biz-reveal mx-auto max-w-[1280px] px-5 py-9 md:py-11 grid grid-cols-1 md:grid-cols-[0.86fr_1.14fr] gap-x-12 gap-y-4 items-center">
+          <h2 className="font-display font-black text-[30px] sm:text-[36px] md:text-[44px] leading-[1.1] tracking-[-0.01em]">
+            למה דווקא <span className="oc-mark">מתכנתת?</span>
+          </h2>
+          <p className="max-w-[36rem] text-[17px] sm:text-[18px] md:text-[20px] font-bold leading-[1.55]">
+            רק מתכנתת יודעת באמת איך מערכות גדולות עובדות, איך עובד המנוע מאחורה ואיך נכון להפוך הכל לתהליך אחד משומן ומאורגן שיזניק את העסק שלך קדימה.
+          </p>
+        </div>
       </section>
 
       {/* ── the questionnaire - one window, one tab: המערכת שלך ── */}
@@ -189,14 +201,14 @@ export function Landing() {
                 <i className="h-3 w-3 rounded-full bg-[#3BC14A]" />
               </span>
               <span dir="rtl" className="inline-flex items-center gap-2 rounded-t-[10px] bg-white px-4 py-2 text-[13px] font-bold">
-                <i className="h-2.5 w-2.5 rounded-full bg-[#FFE000] ring-2 ring-[#0C0D10]" />
+                <i className="h-2.5 w-2.5 rounded-full bg-[#C81E5D] ring-2 ring-[#110E3A]" />
                 המערכת שלך
               </span>
             </div>
             <div className="px-6 pt-7 md:px-9">
               <h2 className="font-display font-black text-[28px] md:text-[34px] leading-tight">בואי נכיר את העסק שלך</h2>
               <p className="mt-2 text-[15.5px] text-[#4A4E55] leading-relaxed">
-                כדי שנגיע לפגישה מוכנות ונוכל לחשוב יחד על הפתרון המתאים לך - נשמח לכמה פרטים קצרים. פגישת ההיכרות <span className="oc-mark font-bold text-[#0C0D10]">ללא התחייבות</span>.
+                כדי שנגיע לפגישה מוכנות ונוכל לחשוב יחד על הפתרון המתאים לך - נשמח לכמה פרטים קצרים. פגישת ההיכרות <span className="oc-mark font-bold">ללא התחייבות</span>.
               </p>
             </div>
             <div className="px-6 py-7 md:px-9 md:py-8">
@@ -208,17 +220,17 @@ export function Landing() {
 
       <footer className="border-t border-[#E5E7EA] bg-white">
         <div className="mx-auto max-w-[1080px] px-5 py-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[13.5px] text-[#6F7378]">
-          <span className="font-bold text-[#0C0D10]">עמותת קוד פתוח</span>
+          <span className="font-bold text-[#110E3A]">עמותת קוד פתוח</span>
           <span aria-hidden>·</span>
-          <a href="mailto:office@opencode.org.il" dir="ltr" className="hover:text-[#0C0D10] hover:underline">
+          <a href="mailto:office@opencode.org.il" dir="ltr" className="hover:text-[#110E3A] hover:underline">
             office@opencode.org.il
           </a>
           <span aria-hidden>·</span>
-          <Link href="/" className="hover:text-[#0C0D10] hover:underline">
+          <Link href="/" className="hover:text-[#110E3A] hover:underline">
             הקהילה
           </Link>
           <span aria-hidden>·</span>
-          <Link href="/privacy" className="hover:text-[#0C0D10] hover:underline">
+          <Link href="/privacy" className="hover:text-[#110E3A] hover:underline">
             פרטיות
           </Link>
         </div>
