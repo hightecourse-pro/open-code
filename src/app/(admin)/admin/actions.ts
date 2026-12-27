@@ -1873,6 +1873,18 @@ export async function sendJobCandidatesToClient(
     if (curateError) console.error("[job candidates] auto-curate failed:", curateError);
   }
 
+  // Whoever the client already has (a stamped job_candidates row) is never
+  // touched again: a second send (one more ״אישור סופי״ after the first
+  // round, 23/12) used to mail ״הגשנו אותך״ again to everyone already sent
+  // and overwrite their send date - and a sent woman who paused since must
+  // not block the next round either.
+  const { data: priorSent } = await admin
+    .from("job_candidates")
+    .select("profile_id")
+    .eq("job_id", jobId)
+    .not("sent_at", "is", null);
+  const alreadySent = new Set((priorSent ?? []).map((r) => r.profile_id));
+
   // Resolve names through the portal's single door, never from profiles
   // directly - this drops any curated candidate the client can't actually see,
   // so the email and the portal job page always name exactly the same people.
@@ -1906,7 +1918,7 @@ export async function sendJobCandidatesToClient(
   {
     const shownIds = new Set(sentCandidates.map((c) => c.id));
     const hiddenApproved = [...new Set((approvedApps ?? []).map((a) => a.applicant_id))].filter(
-      (id) => !shownIds.has(id)
+      (id) => !shownIds.has(id) && !alreadySent.has(id)
     );
     if (hiddenApproved.length) {
       const { data: hiddenProfiles } = await admin
@@ -1974,15 +1986,6 @@ export async function sendJobCandidatesToClient(
   // Everything below is best-effort per candidate - the client email is out.
   const now = new Date().toISOString();
   const candidateIds = sentCandidates.map((c) => c.id);
-
-  // A second send (one more ״אישור סופי״ after the first round, 23/12) used
-  // to mail ״הגשנו אותך״ again to everyone already sent
-  // and overwrite their send date. Whoever the client already has is left
-  // exactly as she is; only the new names are stamped and told.
-  const { data: priorSent } = candidateIds.length
-    ? await admin.from("job_candidates").select("profile_id").eq("job_id", jobId).not("sent_at", "is", null)
-    : { data: [] as { profile_id: string }[] };
-  const alreadySent = new Set((priorSent ?? []).map((r) => r.profile_id));
 
   // Stamp the send: only from this moment do these candidates exist for the
   // client (the portal filters on sent_at). First send time is preserved.
