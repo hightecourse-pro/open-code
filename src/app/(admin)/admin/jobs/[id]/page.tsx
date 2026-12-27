@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, Inbox, ListChecks, Mail, Megaphone, Pencil, Sparkles, UserCheck, UserPlus } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pageAll } from "@/lib/supabase/page-all";
 import { fetchAll } from "@/lib/chunk";
 import { netfreeSafeUrl } from "@/lib/netfree";
 import { loadClientJob } from "@/lib/portal/jobs";
@@ -111,7 +112,7 @@ export default async function AdminJobPage({
   const [
     { data: applications },
     { data: curated },
-    { data: membersRaw },
+    membersRaw,
     { data: questions },
     { data: targetRows },
     { data: clientRows },
@@ -128,13 +129,19 @@ export default async function AdminJobPage({
         .select("profile_id, created_at, interview_marked, client_note, sent_at")
         .eq("job_id", id)
         .order("created_at", { ascending: false }),
-      admin
-        .from("profiles")
-        .select("id, full_name, specialization, region, is_experienced")
-        .in("status", ["active", "pending"])
-        .eq("role", "junior")
-        .eq("profile_completed", true)
-        .order("full_name", { ascending: true }),
+      // Every eligible member, in pages - the picker used to stop at the
+      // 1000-row cap and lose the last names by alphabet (27/12).
+      pageAll((from, to) =>
+        admin
+          .from("profiles")
+          .select("id, full_name, specialization, region, is_experienced")
+          .in("status", ["active", "pending"])
+          .eq("role", "junior")
+          .eq("profile_completed", true)
+          .order("full_name", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
       admin
         .from("job_questions")
         .select("id, question, answer_type, options, required, sort_order")
