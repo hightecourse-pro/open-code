@@ -2,6 +2,7 @@ import { withPrevSurnames } from "@/lib/prev-surname";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { pageAll } from "@/lib/supabase/page-all";
 import { Avatar } from "@/components/ui";
 import { ANSWER_POINTS, ARENA_ANSWER_POINTS, ASSIGNMENT_POINTS, mentorScores } from "@/lib/mentor-score";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -27,7 +28,7 @@ export default async function AdminMentorsPage() {
     .order("mentor_declined_at", { ascending: false })
     .then((r) => r.data ?? []);
 
-  const [{ data: mentorsRaw }, { data: candidates }] = await Promise.all([
+  const [{ data: mentorsRaw }, candidates] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, full_name, avatar_initials, specialization, created_at, mentor_available, last_seen_at")
@@ -36,12 +37,18 @@ export default async function AdminMentorsPage() {
       .order("full_name"),
     // ALL juniors, active AND pending - a paid member whose account is still
     // pending (Esti Affen, 15/9) must be appointable; appointing activates.
-    supabase
-      .from("profiles")
-      .select("id, full_name, status")
-      .eq("role", "junior")
-      .in("status", ["active", "pending"])
-      .order("full_name"),
+    // In pages - the list used to stop at the 1000-row cap, and a member
+    // whose name sorts late could not be appointed at all (27/12).
+    pageAll((from, to) =>
+      supabase
+        .from("profiles")
+        .select("id, full_name, status")
+        .eq("role", "junior")
+        .in("status", ["active", "pending"])
+        .order("full_name")
+        .order("id")
+        .range(from, to)
+    ),
   ]);
 
   const mentors = await withPrevSurnames(mentorsRaw);

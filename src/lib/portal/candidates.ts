@@ -343,17 +343,39 @@ export async function loadCandidates(opts?: {
     (taxonomies.tech ?? []).filter((o) => o.group).map((o) => [o.value, o.group as string])
   );
 
-  const base = admin
-    .from("profiles")
-    .select("id, full_name, avatar_initials, specialization, region, bio, is_experienced, portal_listed, is_hidden, status, profile_completed, role");
-  const { data: profiles } = opts?.onlyId
-    ? await base.eq("id", opts.onlyId)
-    : await base
+  const profileSelect = () =>
+    admin
+      .from("profiles")
+      .select("id, full_name, avatar_initials, specialization, region, bio, is_experienced, portal_listed, is_hidden, status, profile_completed, role");
+  type ProfileRow = NonNullable<Awaited<ReturnType<typeof profileSelect>>["data"]>[number];
+  const profiles: ProfileRow[] = [];
+  if (opts?.onlyId) {
+    const { data } = await profileSelect().eq("id", opts.onlyId);
+    profiles.push(...(data ?? []));
+  } else {
+    // Supabase answers at most 1000 rows per request (max_rows). The
+    // community passed that in 12/2026 - 1037 eligible members - and the last
+    // 37 by name (every ת) silently vanished from the portal and from every
+    // send to a client (an approved candidate, 23/12). Read in pages until a short one;
+    // a failed page is loud, never a silently shorter portal.
+    const PROFILE_PAGE = 1000;
+    for (let from = 0; ; from += PROFILE_PAGE) {
+      const { data, error } = await profileSelect()
         .in("status", ["active", "pending"])
         .eq("profile_completed", true)
         // Job-seeking members; never admins. Mentors only behind the toggle.
         .in("role", roles)
-        .order("full_name", { ascending: true });
+        .order("full_name", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, from + PROFILE_PAGE - 1);
+      if (error) {
+        console.error("[candidates] profiles page failed:", error.message);
+        throw new Error("candidate_profiles_failed");
+      }
+      profiles.push(...(data ?? []));
+      if (!data || data.length < PROFILE_PAGE) break;
+    }
+  }
 
   // Employers see the CURRENT name only (the owner, 14/10: "המעסיקות לא צריכות שם קודם") -
   // the "(שם משפחה קודם)" decoration stays on the team's and the coordinators' screens.
@@ -361,8 +383,8 @@ export async function loadCandidates(opts?: {
   // view still shows them so the admin can preview what she built.
   // The team's own accounts - hidden or not (13/10) - never reach employers.
   const listed = opts?.everyoneForTeam || opts?.onlyId
-    ? (profiles ?? [])
-    : (profiles ?? []).filter((p) => p.portal_listed !== false && !isTeamIdentity(p));
+    ? profiles
+    : profiles.filter((p) => p.portal_listed !== false && !isTeamIdentity(p));
   // No candidates yet - still return the full filter palette from the questions
   // so the recruiter sees the parameters that mirror the profile.
   if (listed.length === 0) {

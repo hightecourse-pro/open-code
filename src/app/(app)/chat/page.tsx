@@ -172,8 +172,11 @@ export default async function ChatPage({
     me.role === "admin" && !!o && o.role === "junior" && o.status === "active" && o.member_tier === "paid";
   let otherWritable = false;
   if (activeOtherId) {
-    if (me.role === "admin") {
-      otherWritable = activeOther!.status === "active" || activeOther!.status === "pending";
+    if (me.role === "admin" || activeOther?.role === "admin") {
+      // The team writes to anyone, always, and anyone writes to the team,
+      // always (the owner, 27/12) - a thank-you from a member the day after
+      // her subscription ended gets its answer in the thread.
+      otherWritable = true;
     } else {
       const { data: dir } = await supabase
         .from("members_directory")
@@ -525,6 +528,13 @@ export default async function ChatPage({
                     {isPaidMember(activeOther) && (
                       <span className="text-[10.5px] font-bold bg-tint-pink text-brand-pink-deep px-2 py-0.5 rounded-full">
                         מנויה 💜
+                      </span>
+                    )}
+                    {/* The team sees where she stands - a paused member's
+                        thread stays open to the team (27/12). */}
+                    {isAdmin && activeOther.status === "paused" && (
+                      <span className="text-[10.5px] font-bold bg-ink-100 text-ink-700 px-2 py-0.5 rounded-full">
+                        מושהית
                       </span>
                     )}
                     {/* ⭐ the same star, on the open thread too (admins, 30/10) */}

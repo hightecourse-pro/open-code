@@ -96,9 +96,14 @@ export async function startConversation(otherId: string) {
   if (!user) redirect("/login");
   if (otherId === user.id) redirect("/chat");
 
-  // Talking to a mentor is part of the paid membership.
+  // Talking to a mentor is part of the paid membership. Talking to the TEAM
+  // never is (the owner, 27/12: ״לצוות אפשר לכתוב תמיד״) - a pending or
+  // paused member opens that thread too.
   const me = await getProfile();
-  if (!me || !isSubscriber(me)) redirect("/join?locked=chat");
+  if (!me) redirect("/login");
+  const { data: otherProfile } = await supabase.from("profiles").select("role").eq("id", otherId).maybeSingle();
+  const toTeam = otherProfile?.role === "admin";
+  if (!isSubscriber(me) && !toTeam) redirect("/join?locked=chat");
 
   // Normalize the pair so (a,b) is stable regardless of who initiates.
   const [a_id, b_id] = [user.id, otherId].sort();
@@ -112,7 +117,11 @@ export async function startConversation(otherId: string) {
 
   let convId = existing?.id;
   if (!convId) {
-    const { data: created } = await supabase
+    // RLS keeps conversations_insert to active members; the thread with the
+    // team goes in with the service role for everyone else - both ids were
+    // verified above (hers from the session, the other a real admin).
+    const writer = isSubscriber(me) ? supabase : createAdminClient();
+    const { data: created } = await writer
       .from("conversations")
       .insert({ a_id, b_id })
       .select("id")
@@ -180,18 +189,22 @@ export async function sendMessage(
     ? (await supabase.from("profiles").select("role, status").eq("id", otherId).single()).data
     : null;
   const other = otherRes.data ?? (otherFallback && { ...otherFallback, digest_frequency: "daily" });
-  if (other?.status !== "active" && other?.status !== "pending") return { ok: false, reason: "not_allowed" };
-  // Free members read their history but don't send - EXCEPT to the team:
-  // answering the team's personal note must never be behind a paywall.
-  if (!me) return { ok: false, reason: "not_allowed" };
-  const writingToTeam = other?.role === "admin";
-  if (!(me.status === "active" || me.role === "admin" || (writingToTeam && me.status === "pending")))
-    return { ok: false, reason: "not_allowed" };
-  // Who may be WRITTEN to (the owner, 1/9): the team writes to anyone still
-  // here; a member writes only to מנויות (real payers - pending included),
-  // approved mentors, and the team. The directory view is the single source
-  // of that truth (masked role + is_subscriber).
-  if (me.role !== "admin") {
+  if (!me || !other) return { ok: false, reason: "not_allowed" };
+  // The team writes to anyone, always, and anyone writes to the team, always
+  // (the owner, 27/12) - whatever her status, a paused member included (RLS
+  // lets a message through when the other side is an admin). Between
+  // members: she must be a מנויה and the other side still here.
+  const writingToTeam = other.role === "admin";
+  const teamThread = me.role === "admin" || writingToTeam;
+  if (!teamThread) {
+    if (other.status !== "active" && other.status !== "pending") return { ok: false, reason: "not_allowed" };
+    if (me.status !== "active") return { ok: false, reason: "not_allowed" };
+  }
+  // Who may be WRITTEN to (the owner, 1/9): a member writes only to מנויות
+  // (real payers - pending included), approved mentors, and the team. The
+  // directory view is the single source of that truth (masked role +
+  // is_subscriber).
+  if (!teamThread) {
     const { data: dir } = await supabase
       .from("members_directory")
       .select("role, is_subscriber")
@@ -307,6 +320,24 @@ export async function searchChatMembers(q: string): Promise<ChatMemberHit[]> {
     .select("role")
     .eq("id", user.id)
     .maybeSingle();
+  if (meRow?.role === "admin") {
+    // The team reaches everyone still around - a paused member included (the
+    // owner, 27/12); the directory view would hide her.
+    let teamQuery = createAdminClient()
+      .from("profiles")
+      .select("id, full_name, specialization, avatar_initials")
+      .neq("id", user.id)
+      .in("status", ["active", "pending", "paused"])
+      .order("full_name", { ascending: true })
+      .limit(8);
+    if (needle) {
+      teamQuery = teamQuery.or(`full_name.ilike.%${needle}%,specialization.ilike.%${needle}%`);
+    }
+    const { data } = await teamQuery;
+    return (data ?? []).map(({ id, full_name, specialization, avatar_initials }) => ({
+      id, full_name, specialization, avatar_initials,
+    }));
+  }
   let query = supabase
     .from("members_directory")
     .select("id, full_name, specialization, avatar_initials, role, is_subscriber")
@@ -317,10 +348,7 @@ export async function searchChatMembers(q: string): Promise<ChatMemberHit[]> {
     query = query.or(`full_name.ilike.%${needle}%,specialization.ilike.%${needle}%`);
   }
   const { data } = await query;
-  const rows =
-    meRow?.role === "admin"
-      ? (data ?? [])
-      : (data ?? []).filter((m) => m.role === "admin" || m.role === "mentor" || m.is_subscriber);
+  const rows = (data ?? []).filter((m) => m.role === "admin" || m.role === "mentor" || m.is_subscriber);
   return rows.slice(0, 8).map(({ id, full_name, specialization, avatar_initials }) => ({
     id, full_name, specialization, avatar_initials,
   }));
