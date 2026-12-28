@@ -51,6 +51,16 @@ export async function GET(req: Request) {
   }
   headers.set("cache-control", isPublic ? "public, max-age=3600" : "private, no-store");
   headers.set("x-content-type-options", "nosniff");
+  // A lab page uploaded as .html (the AI-agent exercises of sessions #2 and #3)
+  // comes out of storage as text/plain, so a member who presses it sees the
+  // page's source instead of the page (תמר קולדצקי, 23/12: ״איפה נמצא התרגול
+  // שנתנה אסתי אפין בסשן #2?״). Through our domain it renders - inside a
+  // sandbox, so a page the team uploaded can never act on app.opencode.org.il
+  // (an opaque origin: no cookies, no same-origin calls, scripts run on their own).
+  if (isPublic && /\.html?$/i.test(target.pathname)) {
+    headers.set("content-type", "text/html; charset=utf-8");
+    headers.set("content-security-policy", "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox");
+  }
   // The file name: an explicit download wins, then whatever storage decided
   // (a signed URL made with {download}), then the object's own name - inline.
   const baseName = decodeURIComponent(target.pathname.split("/").pop() ?? "file");

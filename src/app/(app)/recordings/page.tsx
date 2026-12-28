@@ -178,7 +178,7 @@ export default async function RecordingsPage() {
                         {(materialsBySession.get(s.id) ?? []).map((m) => (
                           <a
                             key={m.id}
-                            href={m.url}
+                            href={netfreeSafeUrl(m.url)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 font-semibold text-brand-purple bg-tint-purple border border-[#DDC9EC] rounded-md px-2.5 py-1 hover:bg-tint-indigo"
@@ -188,7 +188,7 @@ export default async function RecordingsPage() {
                         ))}
                         {sessionMaterials && (
                           <a
-                            href={sessionMaterials}
+                            href={netfreeSafeUrl(sessionMaterials)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 font-semibold text-brand-purple bg-tint-purple border border-[#DDC9EC] rounded-md px-2.5 py-1 hover:bg-tint-indigo"

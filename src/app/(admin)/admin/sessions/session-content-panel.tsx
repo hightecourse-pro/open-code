@@ -56,7 +56,7 @@ function LinkRow({
   return (
     <div className="flex items-center gap-2 text-[12.5px] bg-ink-50/60 border border-ink-100 rounded-md px-2.5 py-1.5">
       <a
-        href={url}
+        href={netfreeSafeUrl(url)}
         target="_blank"
         rel="noopener noreferrer"
         className="font-semibold text-brand-purple hover:underline truncate max-w-[45%]"
