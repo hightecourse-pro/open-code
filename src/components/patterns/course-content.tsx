@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Video, FolderOpen, ExternalLink, Check, ChevronDown, Star, CalendarDays } from "lucide-react";
 import { cn, timeAgo } from "@/lib/utils";
 import { driveEmbedUrl } from "@/lib/drive";
+import { netfreeSafeUrl } from "@/lib/netfree";
 import { setLessonDone, setStudied, saveCourseFeedback } from "@/app/(app)/courses/actions";
 import { logContentOpen } from "@/app/(app)/content/actions";
 import { ContentGate } from "@/components/patterns/content-gate";
@@ -222,7 +223,7 @@ export function CourseContent({
           {items.map((m) => (
             <a
               key={m.id}
-              href={m.url}
+              href={netfreeSafeUrl(m.url)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() =>
