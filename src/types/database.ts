@@ -67,6 +67,8 @@ export type FreelanceEngagement = "one_time" | "partner";
 export type FreelanceProjectStatus = "draft" | "open" | "interviews" | "chosen" | "closed";
 export type FreelanceApplicationStatus = "submitted" | "interview" | "chosen" | "declined";
 export type BusinessLeadStatus = "new" | "contacted" | "meeting" | "proposal" | "won" | "lost";
+/** web = the public form on /business; the rest = typed in by the team (a manual lead, 29/12) */
+export type BusinessLeadChannel = "web" | "phone" | "email" | "whatsapp" | "other";
 export type ClientCrmStatus = "initial_call" | "materials_sent" | "job_active" | "hired";
 
 type Timestamps = { created_at: string; updated_at: string };
@@ -2143,8 +2145,8 @@ export interface Database {
         Relationships: [];
       };
       business_leads: {
-        Row: { id: string; full_name: string; business_name: string; email: string; phone: string; field: string; team_size: string; tools: string[]; tools_other: string; challenges: string[]; challenge_other: string; direction: string; note: string; source: string; partner_id: string | null; status: BusinessLeadStatus; admin_note: string; status_changed_at: string | null; handled_by: string | null; project_id: string | null; created_at: string; updated_at: string };
-        Insert: { id?: string; full_name: string; business_name?: string; email: string; phone: string; field?: string; team_size?: string; tools?: string[]; tools_other?: string; challenges?: string[]; challenge_other?: string; direction?: string; note?: string; source?: string; partner_id?: string | null; status?: BusinessLeadStatus; admin_note?: string; status_changed_at?: string | null; handled_by?: string | null; project_id?: string | null; created_at?: string; updated_at?: string };
+        Row: { id: string; full_name: string; business_name: string; email: string; phone: string; field: string; team_size: string; tools: string[]; tools_other: string; challenges: string[]; challenge_other: string; direction: string; note: string; source: string; partner_id: string | null; channel: BusinessLeadChannel; added_by: string | null; status: BusinessLeadStatus; admin_note: string; status_changed_at: string | null; handled_by: string | null; project_id: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; full_name: string; business_name?: string; email: string; phone: string; field?: string; team_size?: string; tools?: string[]; tools_other?: string; challenges?: string[]; challenge_other?: string; direction?: string; note?: string; source?: string; partner_id?: string | null; channel?: BusinessLeadChannel; added_by?: string | null; status?: BusinessLeadStatus; admin_note?: string; status_changed_at?: string | null; handled_by?: string | null; project_id?: string | null; created_at?: string; updated_at?: string };
         Update: Partial<Database["public"]["Tables"]["business_leads"]["Insert"]>;
         Relationships: [];
       };

@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Alert, Badge, Button, Textarea } from "@/components/ui";
 import { ConfirmActionButton } from "@/components/patterns/confirm-action-button";
 import { cn } from "@/lib/utils";
-import { CHALLENGE_LABEL, DIRECTION_LABEL, LEAD_STATUSES, LEAD_STATUS_ADMIN, TEAM_SIZE_LABEL, TOOL_LABEL } from "@/lib/business-leads";
+import { CHALLENGE_LABEL, CHANNEL_LABEL, DIRECTION_LABEL, LEAD_STATUSES, LEAD_STATUS_ADMIN, TEAM_SIZE_LABEL, TOOL_LABEL, isManualLead } from "@/lib/business-leads";
 import type { BusinessLead } from "@/types/database";
 import { deleteBusinessLead, saveBusinessLeadNote, setBusinessLeadStatus } from "../actions";
 
@@ -29,27 +29,31 @@ function waLink(phone: string): string {
  * from the questionnaire, the handling status and the team's note - and the
  * door into the arena: open the project from here, or jump to it once opened.
  */
-export default async function AdminBusinessLeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
+export default async function AdminBusinessLeadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; created?: string }> }) {
   await requireRole("admin");
-  const [{ id }, { saved }] = await Promise.all([params, searchParams]);
+  const [{ id }, { saved, created }] = await Promise.all([params, searchParams]);
   const admin = createAdminClient();
   const { data: raw } = await admin.from("business_leads").select("*").eq("id", id).maybeSingle();
   if (!raw) notFound();
   const lead = raw as BusinessLead;
-  const [{ data: project }, { data: partner }] = await Promise.all([
+  const [{ data: project }, { data: partner }, { data: adder }] = await Promise.all([
     lead.project_id ? admin.from("freelance_projects").select("id, title, status").eq("id", lead.project_id).maybeSingle() : Promise.resolve({ data: null }),
     lead.partner_id ? admin.from("business_partners").select("id, name, slug").eq("id", lead.partner_id).maybeSingle() : Promise.resolve({ data: null }),
+    lead.added_by ? admin.from("profiles").select("full_name").eq("id", lead.added_by).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const st = LEAD_STATUS_ADMIN[lead.status];
+  // typed in by the team after a call or a mail (the owner, 29/12) - said plainly wherever the lead shows
+  const manual = isManualLead(lead);
+  const none = (s: string) => <span className="text-ink-400">{manual ? "לא נרשם" : s}</span>;
 
   const answers: Array<{ q: string; a: React.ReactNode }> = [
     {
       q: "1. באיזה תחום העסק ומה גודלו?",
-      a: [lead.field, TEAM_SIZE_LABEL[lead.team_size]].filter(Boolean).join(" · ") || <span className="text-ink-400">לא ענתה</span>,
+      a: [lead.field, TEAM_SIZE_LABEL[lead.team_size]].filter(Boolean).join(" · ") || none("לא ענתה"),
     },
     {
       q: "2. באילו מערכות וכלים היא משתמשת היום?",
-      a: lead.tools.length ? `${lead.tools.map((t) => TOOL_LABEL[t] ?? t).join(", ")}${lead.tools_other ? ` (${lead.tools_other})` : ""}` : <span className="text-ink-400">לא סימנה</span>,
+      a: lead.tools.length ? `${lead.tools.map((t) => TOOL_LABEL[t] ?? t).join(", ")}${lead.tools_other ? ` (${lead.tools_other})` : ""}` : none("לא סימנה"),
     },
     {
       q: "3. מה האתגר המרכזי?",
@@ -59,10 +63,10 @@ export default async function AdminBusinessLeadPage({ params, searchParams }: { 
           {lead.challenge_other && <div className="mt-1 text-ink-700 whitespace-pre-wrap">{lead.challenge_other}</div>}
         </>
       ) : (
-        <span className="text-ink-400">לא סימנה</span>
+        none("לא סימנה")
       ),
     },
-    { q: "4. מה הכיוון שמעניין אותה?", a: DIRECTION_LABEL[lead.direction] ?? <span className="text-ink-400">לא בחרה</span> },
+    { q: "4. מה הכיוון שמעניין אותה?", a: DIRECTION_LABEL[lead.direction] ?? none("לא בחרה") },
   ];
 
   return (
@@ -71,6 +75,12 @@ export default async function AdminBusinessLeadPage({ params, searchParams }: { 
         <ArrowRight size={15} /> לכל הפניות
       </Link>
 
+      {created === "1" && (
+        <Alert variant="success" data-testid="lead-created">
+          הפנייה נוספה.
+        </Alert>
+      )}
+
       {/* ── who ── */}
       <div className={`${cardClass} flex flex-col gap-3`} data-testid="lead-head">
         <div className="flex items-start gap-3 flex-wrap">
@@ -78,6 +88,11 @@ export default async function AdminBusinessLeadPage({ params, searchParams }: { 
             <h1 className="font-display text-[26px] font-black text-ink-1000 leading-tight">{lead.full_name}</h1>
             <p className="text-[14px] text-ink-700 mt-0.5">{lead.business_name || <span className="text-ink-400">בלי שם עסק</span>}</p>
             <p className="text-[12.5px] text-ink-500 mt-1">
+              {manual && (
+                <>
+                  נוספה ידנית{adder?.full_name ? ` על ידי ${adder.full_name}` : ""} ·{" "}
+                </>
+              )}
               התקבלה {WHEN.format(new Date(lead.created_at))}
               {partner ? (
                 <>
@@ -87,32 +102,51 @@ export default async function AdminBusinessLeadPage({ params, searchParams }: { 
                   </Link>
                   {lead.source && lead.source !== partner.slug && <> ({lead.source})</>}
                 </>
+              ) : lead.source ? (
+                <> · מקור: {lead.source}</>
               ) : (
-                lead.source && <> · מקור: {lead.source}</>
+                manual && (
+                  <>
+                    {" "}· הגיעה דרך: <span data-testid="lead-partner-unknown">לא ידוע</span>
+                  </>
+                )
               )}
             </p>
           </div>
-          <Badge variant={st.variant} className="px-3 py-1 text-[12px]" data-testid="lead-status-badge">
-            {st.label}
-          </Badge>
+          <div className="flex flex-col items-end gap-1.5">
+            <Badge variant={st.variant} className="px-3 py-1 text-[12px]" data-testid="lead-status-badge">
+              {st.label}
+            </Badge>
+            {manual && (
+              <Badge variant="warm" className="px-3 py-1 text-[12px] whitespace-nowrap" data-testid="lead-manual">
+                נוספה ידנית · {CHANNEL_LABEL[lead.channel] ?? lead.channel}
+              </Badge>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px]" data-testid="lead-contact">
-          <a href={`mailto:${lead.email}`} dir="ltr" className="inline-flex items-center gap-1.5 font-semibold text-brand-purple hover:underline">
-            <Mail size={14} /> {lead.email}
-          </a>
-          <a href={`tel:${lead.phone}`} dir="ltr" className="inline-flex items-center gap-1.5 font-semibold text-brand-purple hover:underline">
-            <Phone size={14} /> {lead.phone}
-          </a>
-          <a href={waLink(lead.phone)} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-semibold text-success hover:underline">
-            <MessageCircle size={14} /> וואטסאפ
-          </a>
+          {lead.email && (
+            <a href={`mailto:${lead.email}`} dir="ltr" className="inline-flex items-center gap-1.5 font-semibold text-brand-purple hover:underline">
+              <Mail size={14} /> {lead.email}
+            </a>
+          )}
+          {lead.phone && (
+            <>
+              <a href={`tel:${lead.phone}`} dir="ltr" className="inline-flex items-center gap-1.5 font-semibold text-brand-purple hover:underline">
+                <Phone size={14} /> {lead.phone}
+              </a>
+              <a href={waLink(lead.phone)} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-semibold text-success hover:underline">
+                <MessageCircle size={14} /> וואטסאפ
+              </a>
+            </>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-5 items-start">
         {/* ── the answers ── */}
         <section className={`${cardClass} flex flex-col gap-4`} data-testid="lead-answers">
-          <h2 className="font-display text-[16px] font-black text-ink-1000">התשובות מהשאלון</h2>
+          <h2 className="font-display text-[16px] font-black text-ink-1000">{manual ? "מה שסיפרה - כפי שנרשם ידנית" : "התשובות מהשאלון"}</h2>
           <dl className="flex flex-col gap-3.5">
             {answers.map((x) => (
               <div key={x.q}>
@@ -122,7 +156,7 @@ export default async function AdminBusinessLeadPage({ params, searchParams }: { 
             ))}
             {lead.note && (
               <div>
-                <dt className="text-[12.5px] font-semibold text-ink-500">עוד כתבה</dt>
+                <dt className="text-[12.5px] font-semibold text-ink-500">{manual ? "עוד סיפרה" : "עוד כתבה"}</dt>
                 <dd className="text-[14.5px] text-ink-1000 mt-0.5 whitespace-pre-wrap">{lead.note}</dd>
               </div>
             )}
