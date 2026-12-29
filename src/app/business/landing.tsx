@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/ui";
+import { PARTNER_PARAM } from "@/lib/business-leads";
+import { recordBusinessVisit } from "./actions";
 import { LeadForm } from "./lead-form";
 
 /*
@@ -102,6 +104,21 @@ const PILL = "inline-flex items-center gap-3 rounded-full bg-[#110E3A] text-whit
 export function Landing() {
   const root = useRef<HTMLDivElement | null>(null);
   useReveal(root);
+  // A partner's link (?src=<slug>) counts one visit per browser session; the
+  // page itself stays static - the parameter is read here, on the client.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get(PARTNER_PARAM) ?? params.get("utm_source");
+    if (!slug) return;
+    const key = `oc-biz-visit:${slug}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* storage blocked - count anyway */
+    }
+    void recordBusinessVisit(slug);
+  }, []);
 
   return (
     <div ref={root} dir="rtl" className="oc-biz min-h-screen bg-white text-[#110E3A]">

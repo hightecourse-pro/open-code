@@ -12,6 +12,7 @@ import {
   PHONE_DIGITS_RE,
   TEAM_SIZES,
   TOOL_OPTIONS,
+  partnerSlugOf,
   validateBusinessLead,
   type BusinessLeadInput,
 } from "@/lib/business-leads";
@@ -53,6 +54,16 @@ export async function submitBusinessLead(input: BusinessLeadInput): Promise<Subm
   if (!EMAIL_RE.test(i.email) || !PHONE_DIGITS_RE.test(i.phone)) return { ok: false, error: "בדקי את המייל והטלפון." };
 
   const admin = createAdminClient();
+  // Which link she came through (the owner, 29/12): the slug on the URL names
+  // a partner; no parameter - or one we do not know - is credited to the
+  // default partner (יעל פינגולד, whose mail carried the original page). The
+  // raw parameter is kept in `source` either way, so an unknown one is not lost.
+  const slug = partnerSlugOf(i.source);
+  const { data: partner } = slug
+    ? await admin.from("business_partners").select("id, name").eq("slug", slug).maybeSingle()
+    : { data: null };
+  const { data: fallback } = partner ? { data: null } : await admin.from("business_partners").select("id, name").eq("is_default", true).maybeSingle();
+  const via = partner ?? fallback;
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { data: existing } = await admin
     .from("business_leads")
@@ -77,11 +88,12 @@ export async function submitBusinessLead(input: BusinessLeadInput): Promise<Subm
     direction: i.direction,
     note: i.note,
     source: i.source ?? "",
+    partner_id: via?.id ?? null,
   };
   let leadId: string | null = existing?.id ?? null;
   if (existing) {
     // A re-send fills in or corrects - it never blanks what she already told us.
-    const patch = Object.fromEntries(Object.entries(row).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : String(v).length > 0))) as Partial<typeof row>;
+    const patch = Object.fromEntries(Object.entries(row).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : v !== null && String(v).length > 0))) as Partial<typeof row>;
     const { error } = await admin.from("business_leads").update(patch).eq("id", existing.id);
     if (error) return { ok: false, error: "לא הצלחנו לשמור את הפרטים. נסי שוב בעוד רגע, או כתבי לנו ל-office@opencode.org.il." };
   } else {
@@ -94,16 +106,18 @@ export async function submitBusinessLead(input: BusinessLeadInput): Promise<Subm
     const site = getSiteUrl();
     const adminUrl = `${site}/admin/business-leads/${leadId}`;
     const who = i.businessName ? `${i.fullName} · ${i.businessName}` : i.fullName;
+    // what the team reads as the source: the partner's name, else the raw parameter
+    const sourceLabel = via?.name ?? i.source;
     await raiseAlert({
       kind: "business_lead",
       severity: "info",
       title: `פנייה חדשה מעסק: ${who}`,
-      body: `${i.email} · ${i.phone}${i.field ? ` · ${i.field}` : ""}`,
+      body: `${i.email} · ${i.phone}${i.field ? ` · ${i.field}` : ""}${sourceLabel ? ` · דרך ${sourceLabel}` : ""}`,
       context: { lead_id: leadId },
       dedupeKey: `business_lead:${leadId}`,
     });
     try {
-      const notify = businessLeadNotifyEmail({ ...i, adminUrl });
+      const notify = businessLeadNotifyEmail({ ...i, source: sourceLabel, adminUrl });
       const to = process.env.BUSINESS_LEAD_NOTIFY_EMAIL?.trim() || "office@opencode.org.il";
       await sendResendEmail({ to, subject: notify.subject, html: notify.html, essential: true, replyTo: i.email });
     } catch {
@@ -117,4 +131,19 @@ export async function submitBusinessLead(input: BusinessLeadInput): Promise<Subm
     }
   }
   return { ok: true };
+}
+
+/**
+ * The link was opened (the owner, 29/12): one visit per browser session on a
+ * partner's link, counted on the partner. A slug we do not know counts
+ * nothing - and nothing about the visitor is kept.
+ */
+export async function recordBusinessVisit(raw: string): Promise<void> {
+  const slug = partnerSlugOf(raw);
+  if (!slug) return;
+  try {
+    await createAdminClient().rpc("business_partner_visit", { p_slug: slug });
+  } catch {
+    /* a lost count is not worth a failed page */
+  }
 }

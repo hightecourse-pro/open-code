@@ -36,7 +36,10 @@ export default async function AdminBusinessLeadPage({ params, searchParams }: { 
   const { data: raw } = await admin.from("business_leads").select("*").eq("id", id).maybeSingle();
   if (!raw) notFound();
   const lead = raw as BusinessLead;
-  const { data: project } = lead.project_id ? await admin.from("freelance_projects").select("id, title, status").eq("id", lead.project_id).maybeSingle() : { data: null };
+  const [{ data: project }, { data: partner }] = await Promise.all([
+    lead.project_id ? admin.from("freelance_projects").select("id, title, status").eq("id", lead.project_id).maybeSingle() : Promise.resolve({ data: null }),
+    lead.partner_id ? admin.from("business_partners").select("id, name, slug").eq("id", lead.partner_id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
   const st = LEAD_STATUS_ADMIN[lead.status];
 
   const answers: Array<{ q: string; a: React.ReactNode }> = [
@@ -76,7 +79,17 @@ export default async function AdminBusinessLeadPage({ params, searchParams }: { 
             <p className="text-[14px] text-ink-700 mt-0.5">{lead.business_name || <span className="text-ink-400">בלי שם עסק</span>}</p>
             <p className="text-[12.5px] text-ink-500 mt-1">
               התקבלה {WHEN.format(new Date(lead.created_at))}
-              {lead.source && <> · מקור: {lead.source}</>}
+              {partner ? (
+                <>
+                  {" "}· הגיעה דרך{" "}
+                  <Link href={`/admin/business-leads?partner=${partner.id}`} className="font-semibold text-brand-purple hover:underline" data-testid="lead-partner">
+                    {partner.name}
+                  </Link>
+                  {lead.source && lead.source !== partner.slug && <> ({lead.source})</>}
+                </>
+              ) : (
+                lead.source && <> · מקור: {lead.source}</>
+              )}
             </p>
           </div>
           <Badge variant={st.variant} className="px-3 py-1 text-[12px]" data-testid="lead-status-badge">

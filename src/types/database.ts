@@ -2143,9 +2143,15 @@ export interface Database {
         Relationships: [];
       };
       business_leads: {
-        Row: { id: string; full_name: string; business_name: string; email: string; phone: string; field: string; team_size: string; tools: string[]; tools_other: string; challenges: string[]; challenge_other: string; direction: string; note: string; source: string; status: BusinessLeadStatus; admin_note: string; status_changed_at: string | null; handled_by: string | null; project_id: string | null; created_at: string; updated_at: string };
-        Insert: { id?: string; full_name: string; business_name?: string; email: string; phone: string; field?: string; team_size?: string; tools?: string[]; tools_other?: string; challenges?: string[]; challenge_other?: string; direction?: string; note?: string; source?: string; status?: BusinessLeadStatus; admin_note?: string; status_changed_at?: string | null; handled_by?: string | null; project_id?: string | null; created_at?: string; updated_at?: string };
+        Row: { id: string; full_name: string; business_name: string; email: string; phone: string; field: string; team_size: string; tools: string[]; tools_other: string; challenges: string[]; challenge_other: string; direction: string; note: string; source: string; partner_id: string | null; status: BusinessLeadStatus; admin_note: string; status_changed_at: string | null; handled_by: string | null; project_id: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; full_name: string; business_name?: string; email: string; phone: string; field?: string; team_size?: string; tools?: string[]; tools_other?: string; challenges?: string[]; challenge_other?: string; direction?: string; note?: string; source?: string; partner_id?: string | null; status?: BusinessLeadStatus; admin_note?: string; status_changed_at?: string | null; handled_by?: string | null; project_id?: string | null; created_at?: string; updated_at?: string };
         Update: Partial<Database["public"]["Tables"]["business_leads"]["Insert"]>;
+        Relationships: [];
+      };
+      business_partners: {
+        Row: { id: string; slug: string; name: string; note: string; is_default: boolean; is_active: boolean; visits: number; created_by: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; slug: string; name: string; note?: string; is_default?: boolean; is_active?: boolean; visits?: number; created_by?: string | null; created_at?: string; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["business_partners"]["Insert"]>;
         Relationships: [];
       };
       email_opt_outs: {
@@ -3014,6 +3020,10 @@ export interface Database {
         Args: { p_ids: string[] };
         Returns: { id: string; email: string | null }[];
       };
+      business_partner_visit: {
+        Args: { p_slug: string };
+        Returns: undefined;
+      };
       /** One locked activation per member - see 20261026130000 (26/10). */
       activate_subscription_row: {
         Args: {
@@ -3137,6 +3147,7 @@ export type FreelanceProject = Database["public"]["Tables"]["freelance_projects"
 export type FreelanceProjectQuestion = Database["public"]["Tables"]["freelance_project_questions"]["Row"];
 export type FreelanceApplication = Database["public"]["Tables"]["freelance_applications"]["Row"];
 export type BusinessLead = Database["public"]["Tables"]["business_leads"]["Row"];
+export type BusinessPartner = Database["public"]["Tables"]["business_partners"]["Row"];
 export type Post = Database["public"]["Tables"]["posts"]["Row"];
 export type ConfigQuestion = Database["public"]["Tables"]["config_questions"]["Row"];
 export type ConfigTaxonomy = Database["public"]["Tables"]["config_taxonomies"]["Row"];

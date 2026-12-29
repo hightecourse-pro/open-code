@@ -1578,7 +1578,7 @@ export function businessLeadNotifyEmail(lead: {
     `<b>הכיוון:</b> ${direction[lead.direction] ?? "לא בחרה"}`,
   ];
   if (lead.note) lines.push(`<b>עוד כתבה:</b> ${escapeHtml(lead.note)}`);
-  if (lead.source) lines.push(`מקור: ${escapeHtml(lead.source)}`);
+  if (lead.source) lines.push(`<b>הגיעה דרך:</b> ${escapeHtml(lead.source)}`);
   return {
     subject: `פנייה חדשה מעסק: ${lead.businessName || lead.fullName}`,
     html: renderEmail({ heading: "פנייה חדשה מעסק", lines, ctaText: "לפנייה בניהול", ctaUrl: lead.adminUrl }),
