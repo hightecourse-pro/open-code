@@ -21,7 +21,9 @@ const h2 = "font-display text-[16px] font-black text-ink-1000";
  * The manual lead's form: how she reached us, which publication brought her,
  * how to reach her (one way is enough), the four questions of the
  * questionnaire, what she told us, and where the team already stands with her.
- * On an error the action hands the values back, because the fields reset.
+ * On an error the action hands the values back, because the fields reset -
+ * and the selects get a key from their value, since React applies a select's
+ * defaultValue only when it mounts (an input's, it updates).
  */
 export function ManualLeadForm({ partners, today }: { partners: PartnerOption[]; today: string }) {
   const [state, action, pending] = useActionState<ManualLeadFormState, FormData>(createManualBusinessLead, {});
@@ -49,7 +51,7 @@ export function ManualLeadForm({ partners, today }: { partners: PartnerOption[];
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <Field label="מאיזה פרסום הגיעה (שת״פ)" htmlFor="ml-partner">
-            <Select id="ml-partner" name="partner_id" required defaultValue={v?.partner_id ?? ""} data-testid="manual-partner">
+            <Select key={v?.partner_id ?? ""} id="ml-partner" name="partner_id" required defaultValue={v?.partner_id ?? ""} data-testid="manual-partner">
               <option value="" disabled>
                 בחרי…
               </option>
@@ -97,7 +99,7 @@ export function ManualLeadForm({ partners, today }: { partners: PartnerOption[];
             <Input id="ml-field" name="field" maxLength={120} placeholder="למשל: סטודיו לצילום, חנות אונליין, קליניקה" defaultValue={v?.field ?? ""} />
           </Field>
           <Field label="ומה גודלו?" htmlFor="ml-size">
-            <Select id="ml-size" name="team_size" defaultValue={v?.team_size ?? ""}>
+            <Select key={v?.team_size ?? ""} id="ml-size" name="team_size" defaultValue={v?.team_size ?? ""}>
               <option value="">לא נאמר</option>
               {TEAM_SIZES.map((t) => (
                 <option key={t.key} value={t.key}>
@@ -126,7 +128,7 @@ export function ManualLeadForm({ partners, today }: { partners: PartnerOption[];
           <Textarea name="challenge_other" maxLength={400} rows={2} className="min-h-0" placeholder="משהו אחר - במילים שלה" aria-label="משהו אחר" defaultValue={v?.challenge_other ?? ""} />
         </div>
         <Field label="4. מה הכיוון שמעניין אותה?" htmlFor="ml-direction">
-          <Select id="ml-direction" name="direction" defaultValue={v?.direction ?? ""} data-testid="manual-direction">
+          <Select key={v?.direction ?? ""} id="ml-direction" name="direction" defaultValue={v?.direction ?? ""} data-testid="manual-direction">
             <option value="">עוד לא דובר</option>
             {DIRECTIONS.map((d) => (
               <option key={d.key} value={d.key}>
@@ -145,7 +147,7 @@ export function ManualLeadForm({ partners, today }: { partners: PartnerOption[];
         <h2 className={h2}>הטיפול</h2>
         <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-3">
           <Field label="המצב" htmlFor="ml-status">
-            <Select id="ml-status" name="status" defaultValue={v?.status ?? "new"} data-testid="manual-status">
+            <Select key={v?.status ?? "new"} id="ml-status" name="status" defaultValue={v?.status ?? "new"} data-testid="manual-status">
               {LEAD_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {LEAD_STATUS_ADMIN[s].label}
