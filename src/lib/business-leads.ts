@@ -6,6 +6,26 @@ import type { BusinessLeadStatus } from "@/types/database";
 
 export const BUSINESS_PATH = "/business";
 
+/**
+ * שת״פים ולינקים (the owner, 29/12: ״תשתית של פרמטרים כדי שנוכל לפרסם בעוד
+ * מקומות… לינק לכל שת״פ״): every place the page is published gets a slug that
+ * rides on the link as ?src=<slug>. Lower-case latin letters, digits and
+ * dashes, 2-40 characters - what survives a WhatsApp paste and a QR.
+ */
+export const PARTNER_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
+export const PARTNER_PARAM = "src";
+
+/** The link the team hands a partner: <site>/business?src=<slug>. */
+export function partnerLink(site: string, slug: string): string {
+  return `${site.replace(/\/+$/, "")}${BUSINESS_PATH}?${PARTNER_PARAM}=${encodeURIComponent(slug)}`;
+}
+
+/** The slug as it arrived on the URL, or null when it is not one of ours in shape. */
+export function partnerSlugOf(raw: string | null | undefined): string | null {
+  const s = String(raw ?? "").trim().toLowerCase();
+  return PARTNER_SLUG_RE.test(s) ? s : null;
+}
+
 /** 1. ״עצמאית / צוות קטן / צוות גדול״ */
 export const TEAM_SIZES = [
   { key: "solo", label: "עצמאית" },
