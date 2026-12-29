@@ -160,7 +160,7 @@ export default async function AdminBusinessPartnersPage({ searchParams }: { sear
                   <td className="px-4 py-3">
                     <div className="flex flex-col gap-1 items-start">
                       {p.is_default && (
-                        <Badge variant="grad" className="px-2.5 py-0.5 text-[11px] inline-flex items-center gap-1" data-testid="partner-default">
+                        <Badge variant="grad" className="px-2.5 py-0.5 text-[11px] inline-flex items-center gap-1 whitespace-nowrap" data-testid="partner-default">
                           <Star size={11} /> ברירת מחדל - בלי פרמטר
                         </Badge>
                       )}
