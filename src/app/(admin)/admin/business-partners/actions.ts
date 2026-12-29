@@ -12,6 +12,8 @@ export interface PartnerFormState {
   error?: string;
   /** the link just made, for the copy button */
   link?: string;
+  /** what she typed, handed back on an error - the fields reset after an action */
+  values?: { name: string; slug: string; note: string };
 }
 
 const PATH = "/admin/business-partners";
@@ -31,13 +33,14 @@ export async function createBusinessPartner(_prev: PartnerFormState, formData: F
   const name = clean(formData.get("name"), 80);
   const slug = String(formData.get("slug") ?? "").trim().toLowerCase();
   const note = clean(formData.get("note"), 400);
-  if (name.length < 2) return { error: "איך קוראים לשת״פ? שם של שתי אותיות לפחות." };
-  if (!PARTNER_SLUG_RE.test(slug)) return { error: "הקוד שבלינק: אותיות לטיניות קטנות, ספרות ומקפים בלבד, 2 עד 40 תווים (למשל: faingold, whatsapp-nashim)." };
+  const values = { name, slug, note };
+  if (name.length < 2) return { error: "איך קוראים לשת״פ? שם של שתי אותיות לפחות.", values };
+  if (!PARTNER_SLUG_RE.test(slug)) return { error: "הקוד שבלינק: אותיות לטיניות קטנות, ספרות ומקפים בלבד, 2 עד 40 תווים (למשל: faingold, whatsapp-nashim).", values };
   const admin = createAdminClient();
   const { data: taken } = await admin.from("business_partners").select("id, name").eq("slug", slug).maybeSingle();
-  if (taken) return { error: `הקוד ${slug} כבר תפוס (${taken.name}). בחרי קוד אחר.` };
+  if (taken) return { error: `הקוד ${slug} כבר תפוס (${taken.name}). בחרי קוד אחר.`, values };
   const { error } = await admin.from("business_partners").insert({ slug, name, note, created_by: viewer.id });
-  if (error) return { error: "לא הצלחנו לשמור. נסי שוב בעוד רגע." };
+  if (error) return { error: "לא הצלחנו לשמור. נסי שוב בעוד רגע.", values };
   revalidate();
   return { ok: `הלינק של ${name} מוכן.`, link: partnerLink(getSiteUrl(), slug) };
 }
