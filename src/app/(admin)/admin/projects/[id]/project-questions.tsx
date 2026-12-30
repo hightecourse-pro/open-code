@@ -137,7 +137,7 @@ export function ProjectQuestionsManager({ projectId, questions }: { projectId: s
   return (
     <div className="flex flex-col gap-3" data-testid="project-questions">
       <p className="text-[12px] text-ink-700 bg-tint-mint/60 border border-[#B7E3B0] rounded-md px-3 py-2">
-        ✓ הכל כאן נשמר מיד. בנוסף לשאלות שלך, כל הגשה כוללת תמיד ״למה דווקא את לפרויקט הזה״, קישור לעבודות (רשות) ואישור חלק העמותה.
+        ✓ הכל כאן נשמר מיד. בנוסף לשאלות שלך, כל הגשה כוללת תמיד ״למה דווקא את לפרויקט הזה״, המערכות שבנתה (מהפרופיל) ואישור חלק העמותה.
       </p>
       {questions.length > 0 ? (
         <ol className="flex flex-col">

@@ -17,7 +17,7 @@ export type ProjectApplyState = { error?: string };
 /**
  * זירת הפרויקטים (the owner, 9/12): a subscriber applies to a project - the
  * project's questions (validated against the DB, never the form), the built-in
- * ״למה דווקא את״, an optional link to her work, and the acknowledgement that
+ * ״למה דווקא את״, her systems list (copied in), and the acknowledgement that
  * the community's share of the payment goes to the nonprofit for the
  * accompaniment. Subscribers only - here AND in the insert policy.
  */
@@ -78,14 +78,6 @@ export async function applyToProject(projectId: string, _prev: ProjectApplyState
   const pitch = String(formData.get("pitch") ?? "").trim();
   if (!pitch) return { error: "ספרי לנו למה דווקא את לפרויקט הזה - זו הדרך שלך לבלוט." };
   answers.pitch = pitch.slice(0, 4000);
-
-  const portfolio = String(formData.get("portfolio_url") ?? "").trim();
-  if (portfolio) {
-    if (portfolio.length > 300 || !/^https?:\/\/\S+$/i.test(portfolio)) {
-      return { error: "הקישור לעבודות שלך צריך להיות כתובת מלאה שמתחילה ב-https://" };
-    }
-    answers.portfolio_url = portfolio;
-  }
 
   // ״צריך להיות ברור ש-10% מהתשלום הוא לעמותה על הליווי״ - she confirms she read it.
   if (formData.get("ack_share") === null) {

@@ -19,8 +19,9 @@ export interface ProjectQuestion {
 
 /**
  * The application form of a project: the team's questions (by answer type),
- * ״למה דווקא את״, a link to her work, and the acknowledgement of the
- * community's share - the submit stays off until she ticks it.
+ * ״למה דווקא את״, and the acknowledgement of the community's share - the
+ * submit stays off until she ticks it. The link-to-your-work question went on
+ * 30/12 (the owner: ״זה חוזר על עצמו״ - her systems list says it).
  */
 export function ProjectApplyForm({ projectId, questions, pay, sharePercent }: { projectId: string; questions: ProjectQuestion[]; pay: PayView | null; sharePercent: number }) {
   const [state, action, pending] = useActionState<ProjectApplyState, FormData>(applyToProject.bind(null, projectId), {});
@@ -72,10 +73,6 @@ export function ProjectApplyForm({ projectId, questions, pay, sharePercent }: { 
 
       <Field label={`${questions.length + 1}. למה דווקא את לפרויקט הזה?`} htmlFor="pitch">
         <Textarea id="pitch" name="pitch" required placeholder="ניסיון רלוונטי, מה כבר בנית, איך היית ניגשת לפרויקט" />
-      </Field>
-
-      <Field label={`${questions.length + 2}. קישור לעבודות שלך - GitHub, אתר או תיק עבודות (רשות)`} htmlFor="portfolio_url">
-        <Input id="portfolio_url" name="portfolio_url" type="url" dir="ltr" placeholder="https://" inputMode="url" />
       </Field>
 
       {/* ״צריך להיות ברור ש-10% מהתשלום הוא לעמותה על הליווי״ - said once more, in her numbers, and ticked. */}
