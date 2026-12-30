@@ -2,7 +2,7 @@
 // questionnaire - the options of the public form on /business, the labels the
 // team reads in /admin/business-leads, and the validation both sides share.
 // Isomorphic: no server imports.
-import type { BusinessLeadStatus } from "@/types/database";
+import type { BusinessLeadChannel, BusinessLeadStatus } from "@/types/database";
 
 export const BUSINESS_PATH = "/business";
 
@@ -79,6 +79,23 @@ export const LEAD_STATUS_ADMIN: Record<BusinessLeadStatus, { label: string; shor
   won: { label: "נסגר - הפרויקט נפתח בזירה", short: "נסגר", variant: "grad" },
   lost: { label: "לא התקדם", short: "לא התקדם", variant: "gray" },
 };
+
+/**
+ * How the lead reached us (the owner, 29/12: ״פניה ידנית… שיהיה ברור שזה נוסף
+ * ידני (מטלפון או מייל)״). 'web' is the public form; the rest are typed in by
+ * the team and wear ״נוספה ידנית״ wherever the lead shows.
+ */
+export const LEAD_CHANNELS: Array<{ key: BusinessLeadChannel; label: string }> = [
+  { key: "web", label: "הטופס בדף" },
+  { key: "phone", label: "טלפון" },
+  { key: "email", label: "מייל" },
+  { key: "whatsapp", label: "וואטסאפ" },
+  { key: "other", label: "אחר" },
+];
+/** The channels the team may pick for a manual lead - everything but the form itself. */
+export const MANUAL_CHANNELS = LEAD_CHANNELS.filter((c) => c.key !== "web");
+export const CHANNEL_LABEL: Record<string, string> = Object.fromEntries(LEAD_CHANNELS.map((c) => [c.key, c.label]));
+export const isManualLead = (l: { channel: BusinessLeadChannel }) => l.channel !== "web";
 
 /** What the public form sends to the server action. */
 export interface BusinessLeadInput {
