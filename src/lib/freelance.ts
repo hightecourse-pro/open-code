@@ -126,6 +126,7 @@ export function publishedRecently(iso: string | null): boolean {
 /** The answers of one application - the built-ins typed, the questions by id. */
 export interface FreelanceAnswers {
   pitch?: string;
+  /** until 30/12 - kept so old applications still show their link */
   portfolio_url?: string;
   ack_share?: boolean;
   /** המערכות שבניתי (30/12): her list of systems as it stood when she applied. */
