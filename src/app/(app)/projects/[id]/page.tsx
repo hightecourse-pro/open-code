@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Building2, CalendarDays, ExternalLink, Lock } from "lucide-react";
+import { ArrowRight, Building2, CalendarDays, ExternalLink, Layers, Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { isSubscriber, requireCommunityAccess } from "@/lib/auth";
 import { Alert, Badge } from "@/components/ui";
 import { UpgradeCard } from "@/components/patterns/upgrade-prompt";
 import { ConfirmActionButton } from "@/components/patterns/confirm-action-button";
 import { APPLICATION_STATUS_MEMBER, PROJECT_STATUS_MEMBER, acceptsApplications, parseFreelanceAnswers, payView, showFreelanceAnswer } from "@/lib/freelance";
-import type { FreelanceProject } from "@/types/database";
+import type { FreelanceProject, MemberSystem } from "@/types/database";
+import { MemberSystemsEditor } from "@/components/patterns/member-systems";
+import { displaySystemUrl } from "@/lib/member-systems";
 import { EngagementLabel, PayStub } from "../shared";
 import { withdrawProjectApplication } from "../actions";
 import { ProjectApplyForm } from "./apply-form";
@@ -34,7 +36,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   if (!projectRaw) notFound();
   const project = projectRaw as FreelanceProject;
 
-  const [{ data: questions }, { data: mine }] = await Promise.all([
+  const [{ data: questions }, { data: mine }, { data: systemsRaw }] = await Promise.all([
     supabase
       .from("freelance_project_questions")
       .select("id, question, required, answer_type, options, sort_order")
@@ -42,7 +44,10 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true }),
     supabase.from("freelance_applications").select("id, status, answers, created_at").eq("project_id", id).eq("applicant_id", profile.id).maybeSingle(),
+    // המערכות שבניתי (30/12): her list, edited right here and copied into the application
+    supabase.from("member_systems").select("*").eq("profile_id", profile.id).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
   ]);
+  const systems = (systemsRaw ?? []) as MemberSystem[];
   const qs = (questions ?? []).map((q) => ({
     id: q.id,
     question: q.question,
@@ -163,6 +168,24 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 </dd>
               </div>
             )}
+            {myAnswers.systems && myAnswers.systems.length > 0 && (
+              <div data-testid="my-project-systems">
+                <dt className="font-semibold text-ink-700 text-[12.5px]">המערכות שצירפת ({myAnswers.systems.length})</dt>
+                <dd>
+                  <ul className="flex flex-col gap-1 mt-0.5">
+                    {myAnswers.systems.map((s, i) => (
+                      <li key={i} className="flex items-baseline gap-2 flex-wrap text-[13.5px]">
+                        <a href={s.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center gap-1 text-brand-purple font-semibold underline break-all">
+                          {displaySystemUrl(s.url)} <ExternalLink size={11} />
+                        </a>
+                        <span className="text-ink-900">{s.description}</span>
+                        {s.client && <span className="text-ink-500">· לקוח: {s.client}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )}
           </dl>
           {mine.status === "submitted" && open && (
             <ConfirmActionButton
@@ -192,6 +215,16 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       ) : (
         <section className="rounded-[22px] border border-ink-200 bg-white p-6 shadow-sm flex flex-col gap-5">
           <h2 className="font-display text-lg font-black text-ink-1000">הגשת מועמדות</h2>
+          {/* המערכות שבניתי (the owner, 30/12): her systems - link, short description, client - travel with the application */}
+          <div className="rounded-[16px] border border-[#DDC9EC] bg-tint-purple/30 p-4 flex flex-col gap-2.5" data-testid="apply-systems">
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <h3 className="font-display text-[15px] font-bold text-ink-1000 flex items-center gap-1.5">
+                <Layers size={15} className="text-brand-purple" /> המערכות שבנית ({systems.length})
+              </h3>
+              <span className="text-[12.5px] text-ink-500">מצורפות להגשה: לינק, תיאור קצר ומי הלקוח. כמה שתרצי.</span>
+            </div>
+            <MemberSystemsEditor systems={systems} path={`/projects/${project.id}`} />
+          </div>
           <ProjectApplyForm projectId={project.id} questions={qs} pay={pay} sharePercent={project.community_share_percent} />
         </section>
       )}

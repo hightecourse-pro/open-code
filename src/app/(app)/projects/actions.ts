@@ -93,6 +93,15 @@ export async function applyToProject(projectId: string, _prev: ProjectApplyState
   }
   answers.ack_share = true;
 
+  // המערכות שבניתי (the owner, 30/12): her systems as they stand now travel with the application.
+  const { data: systemsRows } = await supabase
+    .from("member_systems")
+    .select("url, description, client")
+    .eq("profile_id", profile.id)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (systemsRows?.length) answers.systems = systemsRows.map((s) => ({ url: s.url, description: s.description, client: s.client }));
+
   // The insert runs as HER - the policy re-checks subscriber + open project.
   const { error } = await supabase
     .from("freelance_applications")

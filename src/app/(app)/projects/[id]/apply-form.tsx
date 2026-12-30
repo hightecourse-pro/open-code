@@ -109,7 +109,7 @@ export function ProjectApplyForm({ projectId, questions, pay, sharePercent }: { 
           {pending ? "שולח את ההגשה…" : "שליחת ההגשה"}
         </Button>
         <span className="text-[12.5px] text-ink-500">
-          הפרופיל שלך מצורף להגשה ·{" "}
+          הפרופיל והמערכות שבנית מצורפים להגשה ·{" "}
           <Link href="/profile" target="_blank" rel="noopener" className="font-semibold text-brand-purple hover:underline">
             לעדכון
           </Link>
