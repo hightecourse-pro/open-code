@@ -84,7 +84,7 @@ export default async function CandidateProfilePage({
   const favs = await favoriteIds(client.id);
   const cvHref = `/portal/candidate/${candidate.id}/cv`;
   // Inline screenshots for her live projects (Netfree-safe data URIs).
-  const thumbs = await siteThumbs(candidate.links.map((l) => l.url));
+  const thumbs = await siteThumbs([...candidate.links.map((l) => l.url), ...candidate.systems.map((s) => s.url)]);
 
   return (
     <div className="flex flex-col gap-6 pb-24 lg:pb-0">

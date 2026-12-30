@@ -3,6 +3,7 @@ import { ExternalLink, Inbox } from "lucide-react";
 import { Avatar, Badge } from "@/components/ui";
 import { ConfirmActionButton } from "@/components/patterns/confirm-action-button";
 import { APPLICATION_STATUS_ADMIN, parseFreelanceAnswers, showFreelanceAnswer } from "@/lib/freelance";
+import { displaySystemUrl } from "@/lib/member-systems";
 import type { FreelanceApplication, FreelanceProjectStatus } from "@/types/database";
 import { chooseFreelanceApplicant, saveFreelanceApplicationNote, setFreelanceApplicationStatus } from "../actions";
 
@@ -82,6 +83,23 @@ export function ProjectApplications({
                 <a href={answers.portfolio_url} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center gap-1 text-[12.5px] text-brand-purple font-semibold underline break-all self-start">
                   {answers.portfolio_url} <ExternalLink size={11} />
                 </a>
+              )}
+              {/* המערכות שבנתה (the owner, 30/12): link, short description, client - as she had them when she applied */}
+              {answers.systems && answers.systems.length > 0 && (
+                <div className="text-[13px]" data-testid="app-systems">
+                  <div className="text-[11.5px] font-semibold text-ink-500 mb-1">המערכות שבנתה ({answers.systems.length})</div>
+                  <ul className="flex flex-col gap-1">
+                    {answers.systems.map((s, i) => (
+                      <li key={i} className="flex items-baseline gap-2 flex-wrap">
+                        <a href={s.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center gap-1 text-brand-purple font-semibold underline break-all">
+                          {displaySystemUrl(s.url)} <ExternalLink size={11} />
+                        </a>
+                        <span className="text-ink-900">{s.description}</span>
+                        {s.client && <span className="text-ink-500">· לקוח: {s.client}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
               {questions.length > 0 && (
                 <details className="text-[13px]">

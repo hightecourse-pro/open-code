@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Briefcase, ClipboardCheck, Trophy } from "lucide-react";
+import { Briefcase, ClipboardCheck, ExternalLink, Layers, Trophy } from "lucide-react";
+import { displaySystemUrl } from "@/lib/member-systems";
+import type { MemberSystem } from "@/types/database";
 import { Badge } from "@/components/ui";
 import { ADMIN_MARK_LABEL, APPLICATION_STATUS_LABEL, type MemberApplication, type MemberCoordinatorReview, type MemberHackathon } from "@/lib/member-overview";
 
@@ -191,6 +193,36 @@ export function MemberHackathonCard({ h }: { h: MemberHackathon | null }) {
             לכל ההגשות והשיפוט ←
           </Link>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * המערכות שבנתה (the owner, 30/12): the systems she listed on her profile - a
+ * link, a short description and the client - as the list stands now. Every
+ * application in the projects arena carries its own copy of the moment.
+ */
+export function MemberSystemsCard({ rows }: { rows: MemberSystem[] }) {
+  return (
+    <div className="bg-white border border-ink-200 rounded-[18px] p-5 shadow-sm flex flex-col gap-3" data-testid="member-systems-card">
+      <h3 className="font-display text-base font-bold flex items-center gap-1.5">
+        <Layers size={16} className="text-brand-purple" /> המערכות שבנתה ({rows.length})
+      </h3>
+      {rows.length === 0 ? (
+        <p className="text-[13px] text-ink-500">עוד לא הוסיפה מערכות. הרשימה שלה בפרופיל, ומצורפת לכל הגשה בזירת הפרויקטים.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-ink-100">
+          {rows.map((s) => (
+            <li key={s.id} className="py-2.5 flex items-baseline gap-2 flex-wrap text-[13.5px]" data-testid="member-system-row">
+              <span className="font-semibold text-ink-1000">{s.description}</span>
+              {s.client && <span className="text-ink-500">· לקוח: {s.client}</span>}
+              <a href={s.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center gap-1 text-brand-purple font-semibold underline break-all ms-auto">
+                {displaySystemUrl(s.url)} <ExternalLink size={11} />
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

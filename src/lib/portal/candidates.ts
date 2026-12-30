@@ -447,6 +447,36 @@ export async function loadCandidates(opts?: {
     }
   }
 
+  // פיתוח מערכות עצמאיות (the owner, 30/12): her own live systems, each with the
+  // client. The table is small - read in pages, grouped by member; no id list
+  // in the URL (the chunking lesson of 17/9). A failed page leaves the cards
+  // without systems, never empty.
+  const systemsOf = new Map<string, { url: string; description: string; client: string }[]>();
+  {
+    const SYS_PAGE = 1000;
+    for (let from = 0; ; from += SYS_PAGE) {
+      let query = admin
+        .from("member_systems")
+        .select("profile_id, url, description, client, sort_order, created_at")
+        .order("profile_id", { ascending: true })
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true })
+        .range(from, from + SYS_PAGE - 1);
+      if (opts?.onlyId) query = query.eq("profile_id", opts.onlyId);
+      const { data, error } = await query;
+      if (error) {
+        console.error("[candidates] member_systems page failed:", error.message);
+        break;
+      }
+      for (const r of data ?? []) {
+        const list = systemsOf.get(r.profile_id) ?? [];
+        list.push({ url: r.url, description: r.description, client: r.client });
+        systemsOf.set(r.profile_id, list);
+      }
+      if (!data || data.length < SYS_PAGE) break;
+    }
+  }
+
   const candidates: CandidateDetail[] = listed.map((p) => {
     const mine = byMember.get(p.id) ?? new Map();
     const fields: CandidateField[] = [];
@@ -489,6 +519,7 @@ export async function loadCandidates(opts?: {
       headline,
       fields,
       links,
+      systems: systemsOf.get(p.id) ?? [],
     };
   });
 

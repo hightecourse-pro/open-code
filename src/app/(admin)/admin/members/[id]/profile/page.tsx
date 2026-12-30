@@ -93,7 +93,7 @@ export default async function AdminMemberProfilePage({
         </span>
       </div>
       <MemberCrm id={id} isVip={crm?.is_vip ?? false} vipReason={crm?.vip_reason ?? null} notes={crm?.internal_notes ?? null} />
-      <CandidateProfileCard candidate={member} teamContact={{ phone, email }} thumbs={await siteThumbs(member.links.map((l) => l.url))} />
+      <CandidateProfileCard candidate={member} teamContact={{ phone, email }} thumbs={await siteThumbs([...member.links.map((l) => l.url), ...member.systems.map((s) => s.url)])} />
     </div>
   );
 }

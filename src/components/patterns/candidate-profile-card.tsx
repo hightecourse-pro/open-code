@@ -6,6 +6,7 @@ import {
   FlaskConical,
   GraduationCap,
   Info,
+  Layers,
   Mail,
   MapPin,
   Phone,
@@ -239,7 +240,8 @@ export function CandidateProfileCard({
   const mainGroups = groups.filter((g) => MAIN_TITLES.has(g.title));
   const sideGroups = groups.filter((g) => !MAIN_TITLES.has(g.title));
   const hasLinks = candidate.links.length > 0;
-  const hasMain = mainGroups.length > 0 || hasLinks;
+  const hasSystems = (candidate.systems ?? []).length > 0;
+  const hasMain = mainGroups.length > 0 || hasLinks || hasSystems;
 
   return (
     <div className="flex flex-col gap-5">
@@ -335,6 +337,16 @@ export function CandidateProfileCard({
           <div className="flex flex-col gap-5">
             {/* The proof leads (the owner, 9/9: "דוגמאות קוד/פרויקטים -
                 תעלה יותר למעלה"): live work first, history after. */}
+            {/* פיתוח מערכות עצמאיות (the owner, 30/12): the live systems she built on her
+                own, each with its client - the same tiles as the projects, live links only. */}
+            {hasSystems && (
+              <section className="rounded-[18px] border border-[#F2BBC8] bg-tint-pink/30 p-5 sm:p-6 break-inside-avoid" data-testid="profile-systems-card">
+                <SectionHead icon={Layers} title="פיתוח מערכות עצמאיות" tone="pink" />
+                <p className="t-caption -mt-2 mb-3.5">מערכות חיות שבנתה באופן עצמאי - ללקוחות או לעצמה.</p>
+                <SystemTiles systems={candidate.systems} thumbs={thumbs} />
+              </section>
+            )}
+
             {hasLinks && (
               <section className="rounded-[18px] border border-brand-purple/25 bg-tint-purple/40 p-5 sm:p-6 break-inside-avoid">
                 <SectionHead icon={Code2} title="פרויקטים וקוד" tone="purple" />
@@ -378,6 +390,48 @@ export function CandidateProfileCard({
         )}
       </div>
     </div>
+  );
+}
+
+/** The systems she built on her own - uniform screenshot tiles, the description as the title, the client under it. */
+function SystemTiles({ systems, thumbs }: { systems: CandidateDetail["systems"]; thumbs?: Record<string, string> }) {
+  return (
+    <ul className={cn("grid grid-cols-1 gap-3", systems.length > 1 && "sm:grid-cols-2")}>
+      {systems.map((s) => {
+        const thumb = thumbs?.[s.url];
+        return (
+          <li key={`${s.description}-${s.url}`} className="h-full" data-testid="profile-system-tile">
+            <a
+              href={s.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex h-full flex-col overflow-hidden rounded-[14px] border border-ink-200 bg-white transition-shadow duration-150 hover:no-underline hover:shadow-md"
+            >
+              <span className="block h-24 shrink-0 overflow-hidden border-b border-ink-100 bg-ink-50">
+                {thumb ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- inline data URI
+                  <img src={thumb} alt={`תצוגה של ${s.description}`} className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]" />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-tint-pink to-tint-purple">
+                    <Layers size={22} className="text-brand-pink-deep/50" />
+                  </span>
+                )}
+              </span>
+              <span className="flex flex-1 items-center gap-2.5 px-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13.5px] font-semibold text-ink-1000 group-hover:text-brand-purple">{s.description}</span>
+                  <span className="t-caption block truncate">
+                    {s.client ? `לקוח: ${s.client}` : "בלי שם לקוח"}
+                    <span dir="ltr" className="text-ink-400"> · {prettyUrl(s.url)}</span>
+                  </span>
+                </span>
+                <ExternalLink size={14} className="shrink-0 text-brand-purple" />
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

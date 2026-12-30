@@ -89,9 +89,18 @@ export async function applyToProject(projectId: string, _prev: ProjectApplyState
 
   // ״צריך להיות ברור ש-10% מהתשלום הוא לעמותה על הליווי״ - she confirms she read it.
   if (formData.get("ack_share") === null) {
-    return { error: `כדי להגיש, סמני שקראת: ${project.community_share_percent}% מהתשלום על הפרויקט הולכים לעמותה על הליווי.` };
+    return { error: `כדי להגיש, סמני שקראת: ${project.community_share_percent}% מהתשלום על הפרויקט הולכים לעמותה על תיאום, ייעוץ וליווי מקצועי מול הלקוח.` };
   }
   answers.ack_share = true;
+
+  // המערכות שבניתי (the owner, 30/12): her systems as they stand now travel with the application.
+  const { data: systemsRows } = await supabase
+    .from("member_systems")
+    .select("url, description, client")
+    .eq("profile_id", profile.id)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (systemsRows?.length) answers.systems = systemsRows.map((s) => ({ url: s.url, description: s.description, client: s.client }));
 
   // The insert runs as HER - the policy re-checks subscriber + open project.
   const { error } = await supabase

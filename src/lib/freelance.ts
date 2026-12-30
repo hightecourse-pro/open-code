@@ -7,11 +7,12 @@ import type {
   FreelanceEngagement,
   FreelanceProjectStatus,
 } from "@/types/database";
+import { parseSystemSnapshots, type SystemSnapshot } from "@/lib/member-systems";
 
 /** Bump when the arena changes in a way members should notice - the sidebar's ״חדש״ pill returns. */
-export const PROJECTS_ARENA_UPDATED = "2026-12-09";
+export const PROJECTS_ARENA_UPDATED = "2026-12-30";
 
-/** ״10% מהתשלום הוא לעמותה על הליווי״ - the default share of every new project. */
+/** ״10% מהתשלום הוא לעמותה על הליווי״ - the default share of every new project; worded since 30/12 as ״על תיאום, ייעוץ וליווי מקצועי מול הלקוח״. */
 export const COMMUNITY_SHARE_DEFAULT = 10;
 
 export const FREELANCE_ANSWER_TYPES: FreelanceAnswerType[] = ["paragraph", "number", "select", "multiselect"];
@@ -127,7 +128,9 @@ export interface FreelanceAnswers {
   pitch?: string;
   portfolio_url?: string;
   ack_share?: boolean;
-  [questionId: string]: string | number | string[] | boolean | undefined;
+  /** המערכות שבניתי (30/12): her list of systems as it stood when she applied. */
+  systems?: SystemSnapshot[];
+  [questionId: string]: string | number | string[] | boolean | SystemSnapshot[] | undefined;
 }
 
 /** applications.answers is jsonb - read it defensively. */
@@ -135,6 +138,11 @@ export function parseFreelanceAnswers(value: unknown): FreelanceAnswers {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const out: FreelanceAnswers = {};
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (k === "systems") {
+      const systems = parseSystemSnapshots(v);
+      if (systems.length) out.systems = systems;
+      continue;
+    }
     if (typeof v === "string" && v.trim()) out[k] = v;
     else if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
     else if (typeof v === "boolean") out[k] = v;
@@ -147,9 +155,9 @@ export function parseFreelanceAnswers(value: unknown): FreelanceAnswers {
 }
 
 /** One answer as a sentence (the review table, the member's ״מה הגשתי״). */
-export function showFreelanceAnswer(v: string | number | string[] | boolean | undefined): string {
+export function showFreelanceAnswer(v: string | number | string[] | boolean | SystemSnapshot[] | undefined): string {
   if (v === undefined) return "-";
-  if (Array.isArray(v)) return v.join(", ");
+  if (Array.isArray(v)) return v.map((x) => (typeof x === "string" ? x : x.description)).join(", ");
   if (typeof v === "boolean") return v ? "כן" : "לא";
   return String(v);
 }

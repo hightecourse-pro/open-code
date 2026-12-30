@@ -53,7 +53,7 @@ export function PayStub({ pay, size, children, className }: { pay: PayView | nul
               </div>
             </div>
             <div>
-              <div className="text-[12px] font-semibold text-ink-500">לעמותה על הליווי · {pay.sharePercent}%</div>
+              <div className="text-[12px] font-semibold text-ink-500">לעמותה · {pay.sharePercent}% · תיאום, ייעוץ וליווי מקצועי מול הלקוח</div>
               <div className="font-display font-black text-[24px] leading-tight tabular-nums text-ink-900" dir="ltr">
                 {formatNis(pay.community)}
               </div>
@@ -62,7 +62,7 @@ export function PayStub({ pay, size, children, className }: { pay: PayView | nul
         ) : (
           <div className="text-[14px]">
             <div className="font-display font-black text-[20px]">התשלום נקבע בשיחה עם בעל העסק</div>
-            <div className="text-ink-700 mt-1">10% ממנו לעמותה, על הליווי. השאר שלך.</div>
+            <div className="text-ink-700 mt-1">10% ממנו לעמותה, על תיאום, ייעוץ וליווי מקצועי מול הלקוח. השאר שלך.</div>
           </div>
         )}
       </div>
@@ -96,17 +96,18 @@ export function PayStub({ pay, size, children, className }: { pay: PayView | nul
               </b>
             </div>
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-[12px] text-ink-500">לעמותה על הליווי · {pay.sharePercent}%</span>
+              <span className="text-[12px] text-ink-500">לעמותה · {pay.sharePercent}%</span>
               <b className="text-[14px] font-bold tabular-nums text-ink-900" dir="ltr">
                 {formatNis(pay.community)}
               </b>
             </div>
+            <div className="text-[11px] text-ink-500 leading-snug -mt-1">על תיאום, ייעוץ וליווי מקצועי מול הלקוח</div>
           </div>
         </>
       ) : (
         <div>
           <div className="font-display font-black text-[16px] leading-snug">התשלום נקבע בשיחה</div>
-          <div className="text-[12px] text-ink-700 mt-1">10% ממנו לעמותה, על הליווי</div>
+          <div className="text-[12px] text-ink-700 mt-1">10% ממנו לעמותה, על תיאום, ייעוץ וליווי מקצועי מול הלקוח</div>
         </div>
       )}
       {children && <div className="mt-auto pt-1 flex flex-col gap-2">{children}</div>}

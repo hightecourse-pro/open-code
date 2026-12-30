@@ -51,7 +51,7 @@ export default async function ProfilePreviewPage() {
             : "כדי להופיע בפורטל צריך פרופיל מלא וסטטוס פעיל. ברגע שזה קורה - המגייסות רואות אותך."}
         </Alert>
       ) : (
-        <CandidateProfileCard candidate={me} thumbs={await siteThumbs(me.links.map((l) => l.url))} />
+        <CandidateProfileCard candidate={me} thumbs={await siteThumbs([...me.links.map((l) => l.url), ...me.systems.map((s) => s.url)])} />
       )}
     </div>
   );

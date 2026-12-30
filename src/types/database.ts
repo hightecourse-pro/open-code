@@ -2144,6 +2144,12 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["freelance_applications"]["Insert"]>;
         Relationships: [];
       };
+      member_systems: {
+        Row: { id: string; profile_id: string; url: string; description: string; client: string; sort_order: number; created_at: string; updated_at: string };
+        Insert: { id?: string; profile_id: string; url: string; description: string; client?: string; sort_order?: number; created_at?: string; updated_at?: string };
+        Update: Partial<Database["public"]["Tables"]["member_systems"]["Insert"]>;
+        Relationships: [];
+      };
       business_leads: {
         Row: { id: string; full_name: string; business_name: string; email: string; phone: string; field: string; team_size: string; tools: string[]; tools_other: string; challenges: string[]; challenge_other: string; direction: string; note: string; source: string; partner_id: string | null; channel: BusinessLeadChannel; added_by: string | null; status: BusinessLeadStatus; admin_note: string; status_changed_at: string | null; handled_by: string | null; project_id: string | null; created_at: string; updated_at: string };
         Insert: { id?: string; full_name: string; business_name?: string; email: string; phone: string; field?: string; team_size?: string; tools?: string[]; tools_other?: string; challenges?: string[]; challenge_other?: string; direction?: string; note?: string; source?: string; partner_id?: string | null; channel?: BusinessLeadChannel; added_by?: string | null; status?: BusinessLeadStatus; admin_note?: string; status_changed_at?: string | null; handled_by?: string | null; project_id?: string | null; created_at?: string; updated_at?: string };
@@ -3148,6 +3154,7 @@ export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type FreelanceProject = Database["public"]["Tables"]["freelance_projects"]["Row"];
 export type FreelanceProjectQuestion = Database["public"]["Tables"]["freelance_project_questions"]["Row"];
 export type FreelanceApplication = Database["public"]["Tables"]["freelance_applications"]["Row"];
+export type MemberSystem = Database["public"]["Tables"]["member_systems"]["Row"];
 export type BusinessLead = Database["public"]["Tables"]["business_leads"]["Row"];
 export type BusinessPartner = Database["public"]["Tables"]["business_partners"]["Row"];
 export type Post = Database["public"]["Tables"]["posts"]["Row"];

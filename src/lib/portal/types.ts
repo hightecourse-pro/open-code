@@ -51,6 +51,8 @@ export interface CandidateDetail extends CandidateSummary {
   bio: string | null;
   fields: CandidateField[];
   links: { label: string; url: string; note?: string }[];
+  /** פיתוח מערכות עצמאיות (30/12): the live systems she built on her own, each with the client. */
+  systems: { url: string; description: string; client: string }[];
 }
 
 /** One filterable profile parameter offered in the portal search. */

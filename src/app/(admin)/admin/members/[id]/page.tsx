@@ -47,7 +47,8 @@ import { releasedByTeam, swapEligibleAt } from "@/lib/course-library";
 import type { ConfigQuestion, QuestionScope } from "@/types/database";
 import { CvPreviewButton } from "@/components/patterns/cv-preview";
 import { loadMemberApplications, loadMemberCoordinatorReviews, loadMemberHackathon } from "@/lib/member-overview";
-import { MemberApplications, MemberCoordinatorOpinion, MemberHackathonCard } from "./member-trail";
+import { MemberApplications, MemberCoordinatorOpinion, MemberHackathonCard, MemberSystemsCard } from "./member-trail";
+import type { MemberSystem } from "@/types/database";
 import { loadFeedbackNotesFor } from "@/lib/hackathon-feedback-notes";
 import { HackathonFeedbackNotesFold } from "@/components/patterns/hackathon-feedback-notes";
 import { MemberMailbox } from "./member-mailbox";
@@ -180,7 +181,8 @@ export default async function AdminMemberProfilePage({
   const vipReason = crm?.vip_reason ?? null;
   const internalNotes = crm?.internal_notes ?? profile.internal_notes ?? null;
   // Her trail for the team (the owner, 25/10): applications + answers + sent-to-employer, the coordinator's opinion, the hackathon links.
-  const [memberApplications, coordinatorReviews, memberHackathon, feedbackNotes, officeMail, mailSync] = await Promise.all([loadMemberApplications(id), loadMemberCoordinatorReviews(id), loadMemberHackathon(id), loadFeedbackNotesFor([id]), loadOfficeMailFor(id), getOfficeMailSync()]);
+  const [memberApplications, coordinatorReviews, memberHackathon, feedbackNotes, officeMail, mailSync, { data: memberSystemsRaw }] = await Promise.all([loadMemberApplications(id), loadMemberCoordinatorReviews(id), loadMemberHackathon(id), loadFeedbackNotesFor([id]), loadOfficeMailFor(id), getOfficeMailSync(), createAdminClient().from("member_systems").select("*").eq("profile_id", id).order("sort_order", { ascending: true }).order("created_at", { ascending: true })]);
+  const memberSystems = (memberSystemsRaw ?? []) as MemberSystem[];
 
   // Contact email lives in auth, not in profiles.
   const adminClient = createAdminClient();
@@ -741,6 +743,7 @@ export default async function AdminMemberProfilePage({
 
       <MemberCoordinatorOpinion reviews={coordinatorReviews} />
       <MemberApplications rows={memberApplications} note={internalNotes} />
+      <MemberSystemsCard rows={memberSystems} />
       <MemberHackathonCard h={memberHackathon} />
       {/* משובים להאקתון (the owner, 6.11): what she said about the hackathon, with the source - a click opens it */}
       <HackathonFeedbackNotesFold notes={feedbackNotes.get(id) ?? []} />

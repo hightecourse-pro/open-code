@@ -13,7 +13,9 @@ import { switchMentorToMemberTrack } from "@/app/join/actions";
 import { ConfirmActionButton } from "@/components/patterns/confirm-action-button";
 import { MENTOR_REQUEST_SUBJECT } from "@/lib/mentor-request";
 import Link from "next/link";
-import { Eye, Pencil } from "lucide-react";
+import { Eye, Layers, Pencil } from "lucide-react";
+import { MemberSystemsEditor } from "@/components/patterns/member-systems";
+import type { MemberSystem } from "@/types/database";
 import { getTaxonomyOptions } from "@/lib/taxonomies";
 import { mentorScores } from "@/lib/mentor-score";
 import type { QuestionScope } from "@/types/database";
@@ -110,6 +112,9 @@ export default async function ProfilePage({
     .select("id", { count: "exact", head: true })
     .eq("profile_id", profile.id);
   const cvOptional = profile.role === "mentor" && (cvCount ?? 0) === 0;
+  // המערכות שבניתי (the owner, 30/12): her systems, attached to every application in the projects arena
+  const { data: systemsRaw } = await supabase.from("member_systems").select("*").eq("profile_id", profile.id).order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+  const systems = (systemsRaw ?? []) as MemberSystem[];
 
   // Resolve the assigned mentor's name for the employment card.
   let employmentMentorName: string | null = null;
@@ -185,6 +190,17 @@ export default async function ProfilePage({
           // profiles.is_experienced stands in when no answer row exists.
           initialExperienced={profile.profile_completed ? profile.is_experienced === true : null}
         />
+      </div>
+
+      {/* המערכות שבניתי (the owner, 30/12): ״שכל אחת תוכל להוסיף לינק למערכות פרטיות עם תאור קצר לכל מערכת ומי הלקוח (לא מוגבל כמות הפרויקטים)״ */}
+      <div id="systems" className="bg-white border border-ink-200 rounded-[18px] p-5 shadow-sm flex flex-col gap-3 scroll-mt-4" data-testid="profile-systems">
+        <h2 className="font-display text-lg font-bold text-ink-1000 flex items-center gap-2">
+          <Layers size={17} className="text-brand-purple" /> פיתוח מערכות עצמאיות ({systems.length})
+        </h2>
+        <p className="t-body-sm text-ink-500 -mt-1">
+          המערכות שבנית באופן עצמאי - ללקוח פרטי או לעצמך: לינק למערכת החיה (לא לגיט), תיאור קצר ומי הלקוח. ממלאים פעם אחת - הרשימה מופיעה בכרטיס הפרופיל שלך ומצורפת לכל הגשה בזירת הפרויקטים. בלי הגבלה על הכמות.
+        </p>
+        <MemberSystemsEditor systems={systems} path="/profile" />
       </div>
 
       {/* Mentors contribute - they don't report job-hunting status (30/8). */}
