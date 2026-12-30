@@ -29,6 +29,15 @@ export function normalizeSystemUrl(raw: string): string | null {
   }
 }
 
+/** A code host - the owner (30/12): ״הקישורים למערכות חיות, לא גיט״. */
+export function isRepoUrl(url: string): boolean {
+  try {
+    return /(^|\.)(github\.com|gitlab\.com|bitbucket\.org)$/.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** The address as shown in a list - no scheme, no trailing slash. */
 export function displaySystemUrl(url: string): string {
   return url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
@@ -40,6 +49,7 @@ export function cleanSystemInput(input: { url: string; description: string; clie
   const client = input.client.trim().replace(/\s+/g, " ");
   const url = normalizeSystemUrl(input.url);
   if (!url) return { ok: false, error: "צריך לינק למערכת - כתובת מלאה, למשל https://example.co.il" };
+  if (isRepoUrl(url)) return { ok: false, error: "הלינק צריך להוביל למערכת החיה עצמה - לא לריפו בגיט (GitHub / GitLab / Bitbucket)." };
   if (description.length < 2) return { ok: false, error: "כתבי תיאור קצר - מה המערכת עושה." };
   if (description.length > SYSTEM_DESCRIPTION_MAX) return { ok: false, error: `התיאור ארוך מדי - עד ${SYSTEM_DESCRIPTION_MAX} תווים.` };
   if (client.length > SYSTEM_CLIENT_MAX) return { ok: false, error: `שם הלקוח ארוך מדי - עד ${SYSTEM_CLIENT_MAX} תווים.` };

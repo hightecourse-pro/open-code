@@ -20,7 +20,7 @@ export function MemberSystemsEditor({ systems, path }: { systems: MemberSystem[]
     <div className="flex flex-col gap-3" data-testid="member-systems">
       {systems.length === 0 ? (
         <p className="text-[13px] text-ink-500" data-testid="member-systems-empty">
-          עוד אין כאן מערכות. כל מערכת שבנית - ללקוח או לעצמך - עם לינק, תיאור קצר ומי הלקוח.
+          עוד אין כאן מערכות. כל מערכת שבנית באופן עצמאי - ללקוח או לעצמך - עם לינק למערכת החיה (לא לגיט), תיאור קצר ומי הלקוח.
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-ink-100 border border-ink-200 rounded-[14px] bg-white px-4" data-testid="member-systems-list">
@@ -36,8 +36,8 @@ export function MemberSystemsEditor({ systems, path }: { systems: MemberSystem[]
 
 const fields = (v: { url: string; description: string; client: string }, idPrefix: string) => (
   <div className="grid grid-cols-1 sm:grid-cols-[1.1fr_1.4fr_1fr] gap-2.5">
-    <Field label="לינק למערכת" htmlFor={`${idPrefix}-url`}>
-      <Input {...NO_PM_PROPS} id={`${idPrefix}-url`} name="url" type="text" dir="ltr" inputMode="url" maxLength={SYSTEM_URL_MAX} defaultValue={v.url} placeholder="https://" required />
+    <Field label="לינק למערכת החיה (לא גיט)" htmlFor={`${idPrefix}-url`}>
+      <Input {...NO_PM_PROPS} id={`${idPrefix}-url`} name="url" type="text" dir="ltr" inputMode="url" maxLength={SYSTEM_URL_MAX} defaultValue={v.url} placeholder="https://… הכתובת שבה המערכת רצה" required />
     </Field>
     <Field label="תיאור קצר - מה המערכת עושה" htmlFor={`${idPrefix}-description`}>
       <Input {...NO_PM_PROPS} id={`${idPrefix}-description`} name="description" maxLength={SYSTEM_DESCRIPTION_MAX} defaultValue={v.description} placeholder="למשל: מערכת הזמנות עם יומן ותשלום" required />

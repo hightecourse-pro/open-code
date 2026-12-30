@@ -1517,7 +1517,7 @@ export function projectChosenEmail(name: string | undefined, projectTitle: strin
       ],
       ctaText: "לפרטי הפרויקט",
       ctaUrl: url,
-      footnote: `תזכורת: ${sharePercent}% מהתשלום על הפרויקט הם לעמותה על הליווי - כפי שאישרת בהגשה.`,
+      footnote: `תזכורת: ${sharePercent}% מהתשלום על הפרויקט הם לעמותה על תיאום, ייעוץ וליווי מקצועי מול הלקוח - כפי שאישרת בהגשה.`,
     }),
   };
 }

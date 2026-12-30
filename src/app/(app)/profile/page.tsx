@@ -193,12 +193,12 @@ export default async function ProfilePage({
       </div>
 
       {/* המערכות שבניתי (the owner, 30/12): ״שכל אחת תוכל להוסיף לינק למערכות פרטיות עם תאור קצר לכל מערכת ומי הלקוח (לא מוגבל כמות הפרויקטים)״ */}
-      <div className="bg-white border border-ink-200 rounded-[18px] p-5 shadow-sm flex flex-col gap-3" data-testid="profile-systems">
+      <div id="systems" className="bg-white border border-ink-200 rounded-[18px] p-5 shadow-sm flex flex-col gap-3 scroll-mt-4" data-testid="profile-systems">
         <h2 className="font-display text-lg font-bold text-ink-1000 flex items-center gap-2">
-          <Layers size={17} className="text-brand-purple" /> המערכות שבניתי ({systems.length})
+          <Layers size={17} className="text-brand-purple" /> פיתוח מערכות עצמאיות ({systems.length})
         </h2>
         <p className="t-body-sm text-ink-500 -mt-1">
-          לינק לכל מערכת שבנית - ללקוח פרטי או לעצמך - עם תיאור קצר ומי הלקוח. הרשימה מצורפת לכל הגשה שלך בזירת הפרויקטים, ואין הגבלה על הכמות.
+          המערכות שבנית באופן עצמאי - ללקוח פרטי או לעצמך: לינק למערכת החיה (לא לגיט), תיאור קצר ומי הלקוח. ממלאים פעם אחת - הרשימה מופיעה בכרטיס הפרופיל שלך ומצורפת לכל הגשה בזירת הפרויקטים. בלי הגבלה על הכמות.
         </p>
         <MemberSystemsEditor systems={systems} path="/profile" />
       </div>

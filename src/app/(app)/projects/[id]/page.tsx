@@ -9,7 +9,6 @@ import { UpgradeCard } from "@/components/patterns/upgrade-prompt";
 import { ConfirmActionButton } from "@/components/patterns/confirm-action-button";
 import { APPLICATION_STATUS_MEMBER, PROJECT_STATUS_MEMBER, acceptsApplications, parseFreelanceAnswers, payView, showFreelanceAnswer } from "@/lib/freelance";
 import type { FreelanceProject, MemberSystem } from "@/types/database";
-import { MemberSystemsEditor } from "@/components/patterns/member-systems";
 import { displaySystemUrl } from "@/lib/member-systems";
 import { EngagementLabel, PayStub } from "../shared";
 import { withdrawProjectApplication } from "../actions";
@@ -219,11 +218,32 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <div className="rounded-[16px] border border-[#DDC9EC] bg-tint-purple/30 p-4 flex flex-col gap-2.5" data-testid="apply-systems">
             <div className="flex items-baseline gap-2 flex-wrap">
               <h3 className="font-display text-[15px] font-bold text-ink-1000 flex items-center gap-1.5">
-                <Layers size={15} className="text-brand-purple" /> המערכות שבנית ({systems.length})
+                <Layers size={15} className="text-brand-purple" /> פיתוח מערכות עצמאיות ({systems.length})
               </h3>
-              <span className="text-[12.5px] text-ink-500">מצורפות להגשה: לינק, תיאור קצר ומי הלקוח. כמה שתרצי.</span>
+              <span className="text-[12.5px] text-ink-500">
+                מצורפות להגשה. ממלאים פעם אחת, בפרופיל -{" "}
+                <Link href="/profile#systems" target="_blank" rel="noopener" className="font-semibold text-brand-purple underline">
+                  לעדכון הרשימה
+                </Link>
+              </span>
             </div>
-            <MemberSystemsEditor systems={systems} path={`/projects/${project.id}`} />
+            {systems.length === 0 ? (
+              <p className="text-[13px] text-ink-700" data-testid="apply-systems-empty">
+                עוד לא מילאת את הרשימה - לינק למערכת החיה, תיאור קצר ומי הלקוח, לכל מערכת שבנית.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-1" data-testid="apply-systems-list">
+                {systems.map((s) => (
+                  <li key={s.id} className="flex items-baseline gap-2 flex-wrap text-[13.5px]">
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center gap-1 text-brand-purple font-semibold underline break-all">
+                      {displaySystemUrl(s.url)} <ExternalLink size={11} />
+                    </a>
+                    <span className="text-ink-900">{s.description}</span>
+                    {s.client && <span className="text-ink-500">· לקוח: {s.client}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <ProjectApplyForm projectId={project.id} questions={qs} pay={pay} sharePercent={project.community_share_percent} />
         </section>

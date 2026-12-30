@@ -83,7 +83,7 @@ export function ProjectApplyForm({ projectId, questions, pay, sharePercent }: { 
         <div className="flex items-start gap-2.5 text-[13.5px] text-ink-900 leading-relaxed">
           <HeartHandshake size={18} className="text-brand-pink-deep shrink-0 mt-0.5" />
           <span>
-            <b className="font-display">{sharePercent}% מהתשלום - לעמותת קוד פתוח, על הליווי.</b>
+            <b className="font-display">{sharePercent}% מהתשלום - לעמותת קוד פתוח, על תיאום, ייעוץ וליווי מקצועי מול הלקוח.</b>
             {pay ? (
               <>
                 {" "}

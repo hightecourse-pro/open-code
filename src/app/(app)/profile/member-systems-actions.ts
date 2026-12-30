@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { cleanSystemInput } from "@/lib/member-systems";
+import { siteThumbs } from "@/lib/site-thumbs";
 
 export interface MemberSystemValues {
   url: string;
@@ -58,6 +59,7 @@ export async function addMemberSystem(_prev: MemberSystemState, formData: FormDa
     .from("member_systems")
     .insert({ profile_id: profile.id, ...cleaned.value, sort_order: (last?.sort_order ?? 0) + 1 });
   if (error) return { error: "השמירה נכשלה. נסי שוב.", values };
+  void siteThumbs([cleaned.value.url]).catch(() => {}); // the profile card's screenshot tile bakes in the background
   refresh(formData);
   return { ok: String(formData.get("nonce") ?? "1") };
 }
@@ -79,6 +81,7 @@ export async function updateMemberSystem(id: string, _prev: MemberSystemState, f
     .select("id")
     .maybeSingle();
   if (error || !data) return { error: "השמירה נכשלה. נסי שוב.", values };
+  void siteThumbs([cleaned.value.url]).catch(() => {});
   refresh(formData);
   return { ok: String(formData.get("nonce") ?? "1") };
 }

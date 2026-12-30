@@ -71,7 +71,7 @@ export default async function ProjectsArenaPage() {
             <li aria-hidden className="text-white/35">·</li>
             <li>ההגשה למנויות הקהילה</li>
             <li aria-hidden className="text-white/35">·</li>
-            <li data-testid="share-note">10% מהתשלום לעמותה - על הליווי</li>
+            <li data-testid="share-note">10% מהתשלום לעמותה - על תיאום, ייעוץ וליווי מקצועי מול הלקוח</li>
           </ul>
         </div>
       </section>

@@ -89,7 +89,7 @@ export async function applyToProject(projectId: string, _prev: ProjectApplyState
 
   // ״צריך להיות ברור ש-10% מהתשלום הוא לעמותה על הליווי״ - she confirms she read it.
   if (formData.get("ack_share") === null) {
-    return { error: `כדי להגיש, סמני שקראת: ${project.community_share_percent}% מהתשלום על הפרויקט הולכים לעמותה על הליווי.` };
+    return { error: `כדי להגיש, סמני שקראת: ${project.community_share_percent}% מהתשלום על הפרויקט הולכים לעמותה על תיאום, ייעוץ וליווי מקצועי מול הלקוח.` };
   }
   answers.ack_share = true;
 

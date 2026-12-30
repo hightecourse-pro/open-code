@@ -38,9 +38,11 @@ export default async function AdminProjectPage({ params, searchParams }: { param
   if (!projectRaw) notFound();
   const project = projectRaw as FreelanceProject;
 
-  const [{ data: questions }, { data: appsRaw }] = await Promise.all([
+  const [{ data: questions }, { data: appsRaw }, { data: lead }] = await Promise.all([
     admin.from("freelance_project_questions").select("*").eq("project_id", id).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
     admin.from("freelance_applications").select("*").eq("project_id", id).order("created_at", { ascending: true }),
+    // the business lead this project was opened from (the owner, 30/12: ״תוסיף קישור מהפרויקט לפניה״)
+    admin.from("business_leads").select("id, full_name, business_name").eq("project_id", id).maybeSingle(),
   ]);
   const apps = (appsRaw ?? []) as FreelanceApplication[];
   const ids = [...new Set(apps.map((a) => a.applicant_id))];
@@ -96,6 +98,15 @@ export default async function AdminProjectPage({ params, searchParams }: { param
                 " · בלי סכום"
               )}
             </p>
+            {lead && (
+              <p className="text-[13px] text-ink-700 mt-1" data-testid="project-lead-link">
+                נפתח מהפנייה של{" "}
+                <Link href={`/admin/business-leads/${lead.id}`} className="font-semibold text-brand-purple hover:underline">
+                  {lead.full_name}
+                  {lead.business_name ? ` · ${lead.business_name}` : ""}
+                </Link>
+              </p>
+            )}
           </div>
           <Badge variant={STATUS_VARIANT[project.status]} className="px-3 py-1 text-[12px]" data-testid="project-status-badge">
             {PROJECT_STATUS_ADMIN[project.status]}

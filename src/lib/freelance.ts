@@ -12,7 +12,7 @@ import { parseSystemSnapshots, type SystemSnapshot } from "@/lib/member-systems"
 /** Bump when the arena changes in a way members should notice - the sidebar's ״חדש״ pill returns. */
 export const PROJECTS_ARENA_UPDATED = "2026-12-30";
 
-/** ״10% מהתשלום הוא לעמותה על הליווי״ - the default share of every new project. */
+/** ״10% מהתשלום הוא לעמותה על הליווי״ - the default share of every new project; worded since 30/12 as ״על תיאום, ייעוץ וליווי מקצועי מול הלקוח״. */
 export const COMMUNITY_SHARE_DEFAULT = 10;
 
 export const FREELANCE_ANSWER_TYPES: FreelanceAnswerType[] = ["paragraph", "number", "select", "multiselect"];

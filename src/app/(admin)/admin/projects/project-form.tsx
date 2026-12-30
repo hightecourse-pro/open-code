@@ -108,7 +108,7 @@ export function ProjectForm(props: Props) {
       <div className="rounded-md border border-[#F2BBC8] bg-tint-pink/50 px-4 py-3 flex items-start gap-3 flex-wrap" data-testid="project-share">
         <HeartHandshake size={18} className="text-brand-pink-deep shrink-0 mt-1" />
         <div className="flex items-center gap-2 flex-wrap text-[13.5px] text-ink-900">
-          <span className="font-semibold">חלק העמותה על הליווי:</span>
+          <span className="font-semibold">חלק העמותה (תיאום, ייעוץ וליווי מקצועי מול הלקוח):</span>
           <Input {...NO_PM_PROPS} name="community_share_percent" type="number" min={0} max={100} inputMode="numeric" dir="ltr" value={share} onChange={(e) => setShare(e.target.value)} className="max-w-20 h-8 py-1" aria-label="חלק העמותה באחוזים" />
           <span>%</span>
           {preview ? (
